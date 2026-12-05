@@ -603,11 +603,11 @@ function nuevoPerfil(){
     seg.textContent='';
     [['studios','Faro Studios','camera'],['academy','Faro Academy','cap']].forEach(([k,t,i])=>seg.append(el('button',{type:'button',class:'chip','aria-pressed':String(tipo===k),onclick:()=>{tipo=k;pinta()}},icoEl(i),t)));
     form.textContent='';
-    const ent=esc(tipo)?'est':'cli',F=ENT[ent].f.filter(f=>f.t!=='file'&&!(ent==='est'&&['xp','racha','instrumentos'].includes(f.k)));
-    form.append(el('p',{class:'muted'},esc(tipo)?'Alumno de Faro Academy. Después de guardarlo completas el resto en su ficha.':'Cliente de Faro Studios (sesiones). Después de guardarlo abres su ficha y le vinculas todo.'));
+    const ent=esc(tipo)?'est':'cli',F=ENT[ent].f.filter(f=>f.t!=='file'&&!(ent==='est'&&['xp','racha','instrumentos'].includes(f.k))&&!(ent==='cli'&&['proyecto','tipo','fecha','galeria_url','nota','activo'].includes(f.k)));
+    form.append(el('p',{class:'muted'},esc(tipo)?'Alumno de Faro Academy. Después de guardarlo completas el resto en su ficha.':'Solo los datos del cliente. El proyecto, el tipo de servicio, las fechas y las galerías se agregan después en su perfil, cada vez que haya una sesión o entrega.'));
     F.forEach(f=>{const d=f.def==='hoy'?new Date().toISOString().slice(0,10):f.def;form.append(acField(f,d,'nw'))});
     form.append(el('div',{class:'fc-acts'},el('button',{class:'btn btn-gold',type:'button',onclick:async(ev)=>{
-      const body={};for(const f of F){const v=acVal(f,'nw');if(f.req&&(v==null||v==='')){toast('Falta: '+f.l);return}if(v!=null)body[f.k]=v}
+      const body=ent==='cli'?{activo:true}:{};for(const f of F){const v=acVal(f,'nw');if(f.req&&(v==null||v==='')){toast('Falta: '+f.l);return}if(v!=null)body[f.k]=v}
       const b=ev.currentTarget;b.disabled=true;
       try{const r=await api('/rest/v1/'+ENT[ent].tabla,{method:'POST',body,headers:{Prefer:'return=representation'}});
         if(!r.ok){toast(await errText(r));return}
