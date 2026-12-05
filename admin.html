@@ -887,7 +887,7 @@ summary{transition:color .18s}
 <script src="documentos.js?v=20261128d"></script>
 <script src="resenas-admin.js"></script>
 <script src="cupones-admin.js"></script>
-<script src="seleccion-admin.js?v=20261205c"></script>
+<script src="seleccion-admin.js?v=20261205d"></script>
 <script src="recursos-docentes.js?v=20261026a"></script>
 <script src="musicpro.js?v=20261117c"></script>
 <script src="clientes-ficha.js?v=20261205c"></script>
@@ -1169,7 +1169,7 @@ async function start(){
   try{FaroPerfil.entrar()}catch(e){}
   aplicarPermisos();{let g=null;try{g=localStorage.getItem('faro_tab')}catch(e){}showTab(g&&$('#t-'+g)&&permiteTab(g)?g:(ME.owner?'ini':primeraPestana()))}
   if(!cy){const t=today();cy=+t.slice(0,4);cm=+t.slice(5,7)-1}
-  await loadAll();if(puede('contenido'))ctCargar().catch(()=>{});if(puede('clientes')){enCargar().catch(()=>{});try{FaroResenas.contar(rsnCtx())}catch(e){}}
+  await loadAll();if(puede('contenido'))ctCargar().catch(()=>{});if(puede('clientes')){enCargar().catch(()=>{});try{FaroResenas.contar(rsnCtx())}catch(e){}try{selBadge()}catch(e){}}
   if(!ME.owner)equipoLatido();else equipoVigilar();
   chaVigilar();flIniciar();
 }
@@ -5118,6 +5118,7 @@ function prdTab(){try{FaroProd.iniciar($('#prd-body'),{owner:()=>!!ME.owner,uid:
 function sbtTab(){try{FaroSubs.iniciar($('#sbt-body'),{toast})}catch(e){console.error(e);toast('No se pudo abrir Subtítulos')}}
 function clrTab(){try{FaroColor.iniciar($('#clr-body'),{toast})}catch(e){console.error(e);toast('No se pudo abrir Colorimetría')}}
 function selCtx(){return {api:(p,o)=>api(p,o),raw:async(p,i)=>{if(S&&S.exp-60000<Date.now())await refresh();i=i||{};return fetch(SB.url+p,{method:i.method||'GET',headers:Object.assign({apikey:SB.key,Authorization:'Bearer '+(S?S.access:SB.key)},i.headers||{}),body:i.body})},toast,errText,base:()=>'https://www.farostudios.net/rondaseleccion'}}
+async function selBadge(){try{const n=await FaroSeleccion.pendientes(selCtx()),b=$('#nsel');if(b){b.textContent=n;b.hidden=!n}}catch(e){}}
 function selTab(){try{FaroSeleccion.iniciar($('#sel-body'),selCtx())}catch(e){console.error(e);toast('No se pudo abrir Selección')}}
 function cupTab(){try{FaroCupones.iniciar($('#cup-body'),{api:(p,o)=>api(p,o),toast,errText})}catch(e){console.error(e);toast('No se pudo abrir Cupones')}}
 async function enPatch(tabla,lista,id,body){

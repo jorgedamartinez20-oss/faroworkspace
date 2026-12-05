@@ -15,7 +15,7 @@
   };
   const S = { rondas: [], fotos: {}, elegidas: {}, sols: {}, cargando: false, falta: false, error: '' };
   let host = null, ctx = null, css1 = false, alCambiar = null;
-  const recarga = () => (alCambiar ? alCambiar() : cargar());
+  const recarga = () => { try { window.selBadge && window.selBadge(); } catch (e) { } return alCambiar ? alCambiar() : cargar(); };
   const Q = n => 'Q' + (Math.round(Number(n) * 100) / 100).toLocaleString('es-GT');
   const fdh = v => { try { return new Date(v).toLocaleString('es-GT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'America/Guatemala' }); } catch (e) { return ''; } };
   const num = n => String(n).padStart(3, '0');
@@ -79,12 +79,17 @@
     S.rondas.forEach(r => {
       const sols = S.sols[r.id] || [], nueva = sols.find(x => x.estado === 'nueva');
       const venc = r.estado === 'abierta' && r.vence_en && new Date(r.vence_en) < new Date();
-      const est = nueva ? ['Solicitud nueva', 'nueva'] : r.estado === 'enviada' ? ['Enviada', ''] : venc ? ['Tiempo agotado', ''] : r.estado === 'abierta' ? ['Cliente eligiendo', 'abierta'] : r.estado === 'cerrada' ? ['Cerrada', ''] : ['Lista · sin entrar', ''];
+      const est = nueva ? ['Fotos seleccionadas', 'nueva'] : r.estado === 'enviada' ? ['Enviada', ''] : venc ? ['Tiempo agotado', ''] : r.estado === 'abierta' ? ['Cliente eligiendo', 'abierta'] : r.estado === 'cerrada' ? ['Cerrada', ''] : ['Lista · sin entrar', ''];
       const last = sols[0];
       l.append(el('div', { class: 'se-card' },
         el('div', { class: 'r1' }, el('b', {}, r.nombre), el('span', { class: 'se-pill ' + est[1] }, est[0])),
         el('div', { class: 'se-meta' }, r.correo + ' · ' + Q(r.precio) + ' por foto · ' + r.ventana_horas + ' h de acceso' + (r.vence_en ? ' · vence ' + fdh(r.vence_en) : '')),
         last ? el('div', {}, el('b', {}, last.cantidad + ' fotos · ' + Q(last.total)), ' · ' + fdh(last.enviada_en)) : null,
+        nueva ? el('div', { class: 'se-caja' }, el('b', {}, 'Selección confirmada: lista para pasar a galería'),
+          el('div', { class: 'se-grid' }, ...nueva.items.map(i => { const f = S.fotosSel[i.id], im = el('img', { alt: i.nombre }); if (f) miniatura(f.ruta).then(u => { im.src = u; }); return el('figure', {}, im, el('figcaption', {}, '#' + num(i.numero))); })),
+          el('p', { class: 'se-meta' }, 'Archivos: ' + nueva.items.map(i => i.nombre).join(', ')),
+          el('div', { class: 'se-acc' }, el('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => { navigator.clipboard.writeText(nueva.items.map(i => i.nombre).join('\n')).then(() => ctx.toast('Nombres de archivo copiados')); } }, 'Copiar nombres de archivo'),
+            el('button', { class: 'btn btn-gold btn-sm', type: 'button', onclick: async () => { const x = await ctx.api('/rest/v1/se_solicitudes?id=eq.' + nueva.id, { method: 'PATCH', body: { estado: 'atendida' }, headers: { Prefer: 'return=minimal' } }); if (x.ok) { ctx.toast('Marcada como atendida'); recarga(); } } }, 'Marcar como pasada a galería'))) : null,
         el('div', { class: 'se-acc' }, el('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => detalle(r) }, 'Abrir'))));
     });
     host.append(l);
@@ -223,6 +228,7 @@
       cuerpo.append(el('details', {}, el('summary', {}, 'Agregar más fotos'), selectorFotos(est), bar, el('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: async e => { if (!est.files.length) return ctx.toast('Elige fotos'); e.target.disabled = true; bar.hidden = false; const n = await agregarFotos(r.id, est.files, est, (h, t) => { bar.firstChild.style.width = Math.round(h / t * 100) + '%'; }); ctx.toast(n + ' foto(s) agregadas'); d.cerrar(); detalle(r); } }, 'Subir vistas previas'), mas));
       cuerpo.append(el('div', { class: 'se-acc', style: 'margin-top:1rem' },
         el('button', { class: 'btn btn-gold btn-sm', type: 'button', onclick: () => rehabilitar(r, d) }, 'Habilitar de nuevo (código nuevo)'),
+        sols.length ? el('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => liberar(r, fotos, sel, d) }, 'Borrar las no elegidas') : null,
         r.estado !== 'cerrada' ? el('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: async () => { if (!confirm('¿Cerrar el acceso del cliente?')) return; const x = await ctx.api('/rest/v1/se_rondas?id=eq.' + r.id, { method: 'PATCH', body: { estado: 'cerrada', sesion_hash: null }, headers: { Prefer: 'return=minimal' } }); if (x.ok) { d.cerrar(); recarga(); } } }, 'Cerrar acceso') : null,
         el('button', { class: 'btn btn-red btn-sm', type: 'button', onclick: () => borrar(r, fotos, d) }, 'Eliminar ronda')));
     };
@@ -234,6 +240,20 @@
     const x = await ctx.api('/rest/v1/se_rondas?id=eq.' + r.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: { codigo_hash: await sha(norm(codigo) + ':' + r.id), estado: 'lista', abierta_en: null, vence_en: null, intentos: 0, sesion_hash: null, sesion_latido: null } });
     if (!x.ok) return ctx.toast(await ctx.errText(x));
     d.dr.textContent = ''; d.dr.append(el('h3', {}, 'Acceso habilitado de nuevo'), entrega(r.nombre, r.correo, codigo, r.precio, r.ventana_horas, '—'), el('button', { class: 'btn btn-ghost', type: 'button', onclick: () => { d.cerrar(); recarga(); } }, 'Listo'));
+  }
+
+  /* borra por completo (no hay papelera) las vistas previas que el cliente no eligió; las elegidas se conservan */
+  async function liberar(r, fotos, sel, d) {
+    const pedidas = new Set([].concat(...(S.sols[r.id] || []).map(x => x.items.map(i => i.id))));
+    const sobran = fotos.filter(f => !sel.has(f.id) && !pedidas.has(f.id));
+    if (!sobran.length) return ctx.toast('No hay vistas previas sin elegir');
+    if (!confirm('Se borrarán por completo ' + sobran.length + ' vistas previas que no se eligieron. Las elegidas se conservan. No hay papelera: no se puede deshacer.\n\nTus originales no se tocan.')) return;
+    try {
+      for (const f of sobran) { try { await ctx.raw('/storage/v1/object/seleccion/' + f.ruta, { method: 'DELETE' }); } catch (e) { } }
+      const x = await ctx.api('/rest/v1/se_fotos?id=in.(' + sobran.map(f => f.id).join(',') + ')', { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+      if (!x.ok) throw new Error(await ctx.errText(x));
+      d.cerrar(); recarga(); ctx.toast(sobran.length + ' vistas previas borradas');
+    } catch (e) { ctx.toast(e.message); }
   }
 
   async function borrar(r, fotos, d) {
@@ -256,12 +276,15 @@
       const ids = rs.map(r => r.id);
       S.sols = {};
       if (ids.length) (await get('se_solicitudes?select=*&ronda_id=in.(' + ids.join(',') + ')&order=enviada_en.desc')).forEach(x => { (S.sols[x.ronda_id] = S.sols[x.ronda_id] || []).push(x); });
+      const nid = [].concat(...Object.values(S.sols).map(a => a.filter(x => x.estado === 'nueva').map(x => x.items.map(i => i.id)))).flat();
+      S.fotosSel = {};
+      if (nid.length) (await get('se_fotos?select=id,ruta&id=in.(' + nid.join(',') + ')')).forEach(f => { S.fotosSel[f.id] = f; });
     } catch (e) { h.append(el('p', { class: 'se-meta' }, /se_rondas|relation|schema cache/i.test(e.message) ? 'Falta preparar la base de datos de Selección.' : e.message)); return; }
     if (!rs.length) h.append(el('p', { class: 'se-meta' }, 'Aún no hay ronda de selección para este cliente.'));
     rs.forEach(r => {
       const sols = S.sols[r.id] || [], nueva = sols.find(x => x.estado === 'nueva'), last = sols[0];
       const venc = r.estado === 'abierta' && r.vence_en && new Date(r.vence_en) < new Date();
-      const est = nueva ? ['Solicitud nueva', 'nueva'] : r.estado === 'enviada' ? ['Enviada', ''] : venc ? ['Tiempo agotado', ''] : r.estado === 'abierta' ? ['Cliente eligiendo', 'abierta'] : r.estado === 'cerrada' ? ['Cerrada', ''] : ['Lista · sin entrar', ''];
+      const est = nueva ? ['Fotos seleccionadas', 'nueva'] : r.estado === 'enviada' ? ['Enviada', ''] : venc ? ['Tiempo agotado', ''] : r.estado === 'abierta' ? ['Cliente eligiendo', 'abierta'] : r.estado === 'cerrada' ? ['Cerrada', ''] : ['Lista · sin entrar', ''];
       h.append(el('div', { class: 'se-card', style: 'margin:.4rem 0' },
         el('div', { class: 'r1' }, el('b', {}, 'Ronda · ' + fdh(r.creado)), el('span', { class: 'se-pill ' + est[1] }, est[0])),
         el('div', { class: 'se-meta' }, Q(r.precio) + ' por foto · ' + r.ventana_horas + ' h de acceso' + (r.vence_en ? ' · vence ' + fdh(r.vence_en) : '')),
