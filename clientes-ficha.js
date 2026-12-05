@@ -138,7 +138,7 @@ window.renderFichas=function(box){
     seg.append(el('button',{type:'button','aria-pressed':String(FC.seg===k),onclick:()=>{FC.seg=k;redo()}},t+' '+n)));
   const q=el('input',{class:'fc-q',type:'search',placeholder:'Buscar por nombre o proyecto…','aria-label':'Buscar',value:FC.q,style:'max-width:300px;flex:1 1 200px'});
   q.addEventListener('input',()=>{FC.q=q.value;pinta()});
-  const sesR=FC.ses.filter(s=>s.estado==='realizada').length,pagP=(AC.list.fac||[]).filter(f=>f.estado==='pendiente').length,sinG=cl.filter(c=>!cuentasDe(c).length&&!c.galeria_url).length;
+  const sesR=FC.ses.filter(s=>s.estado==='realizada').length,pagP=(AC.list.fac||[]).filter(f=>f.estado==='pendiente').length,sinG=cl.filter(c=>!cuentasDe(c).length).length;
   box.append(el('div',{style:'display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin:14px 0 4px'},seg,q,
     el('span',{class:'muted',style:'font-size:.85rem'},sesR+' sesión'+(sesR===1?'':'es')+' en edición · '+sinG+' sin galería · '+pagP+' factura'+(pagP===1?'':'s')+' de Academy pendiente'+(pagP===1?'':'s'))));
   const g=el('div',{class:'dgrid'});box.append(g);
@@ -157,11 +157,11 @@ window.renderFichas=function(box){
     const sr=sesDe(c.id).find(x=>x.estado==='realizada'),sl=sesDe(c.id).find(x=>x.estado==='lista');
     const acc=(AC.list.acc||[]).find(x=>x.cliente_id===c.id);
     const card=el('div',{class:'card dp w6'+(c.activo?'':' ses-ok')});
-    card.append(cabeza(c.nombre,[c.proyecto||c.tipo||'Sin proyecto',c.fecha?fdt(c.fecha+'T12:00:00'):''].filter(Boolean).join(' · '),
+    card.append(cabeza(c.nombre,[c.correo,c.whatsapp].filter(Boolean).join(' · ')||'Sin datos de contacto',
       sr?'Edición · día '+diaDe(sr)+'/5':sl?'Galería lista':c.activo?'Studios':'Studios · inactivo',sr?'pendiente':sl?'confirmada':''));
     const l=el('div',{class:'plist',style:'margin-top:8px'});
     l.append(fila('Etapas',hechas+' de '+ETAPAS.length+' con documento',hechas===ETAPAS.length,()=>ficha(c.id)),
-      fila('Galería y entregas',ct.length?ct.length+' acceso'+(ct.length===1?'':'s')+' · '+np+' proyecto'+(np===1?'':'s'):c.galeria_url?'Galería enlazada':'Sin galería',!!(ct.length||c.galeria_url),()=>ficha(c.id)),
+      fila('Galería y entregas',ct.length?ct.length+' acceso'+(ct.length===1?'':'s')+' · '+np+' proyecto'+(np===1?'':'s'):'Sin galería',!!ct.length,()=>ficha(c.id)),
       fila('Mi espacio',acc?'Usuario '+acc.usuario+(acc.activo?'':' (desactivado)'):'Sin acceso todavía',!!(acc&&acc.activo),irAcc));
     card.append(l,botones(enBtn('Abrir ficha','folder',()=>ficha(c.id),'btn-gold'),enBtn('Accesos','key',irAcc),
       enBtn(c.activo?'Desactivar':'Activar',null,()=>activar('cl_clientes',c))));
@@ -248,8 +248,8 @@ function ficha(id){
     const ct0=cuentasDe(c),acc0=(AC.list.acc||[]).find(x=>x.cliente_id===c.id),sr0=sesDe(c.id).find(x=>x.estado==='realizada'),sl0=sesDe(c.id).find(x=>x.estado==='lista');
     D.body.append(cabecera({ref:'cl:'+c.id,icono:'camera',nombre:c.nombre,
       tags:[['Faro Studios',''],[c.activo?'Activo':'Inactivo',c.activo?'confirmada':''],sr0?['Edición · día '+diaDe(sr0)+'/5','pendiente']:sl0?['Galería lista','confirmada']:null,[acc0?'Mi espacio activo':'Sin Mi espacio',acc0&&acc0.activo?'confirmada':'']].filter(Boolean),
-      chips:[['folder','Proyecto',c.proyecto||c.tipo],['calendar','Fecha',c.fecha?fdt(c.fecha+'T12:00:00'):''],['mail','Correo',c.correo,c.correo?'mailto:'+c.correo:''],['message','WhatsApp',c.whatsapp,waLink(c.whatsapp)],
-        ['image','Galerías',ct0.length?ct0.length+' acceso'+(ct0.length===1?'':'s'):c.galeria_url?'Enlazada':''],['key','Mi espacio',acc0?acc0.usuario:'']],
+      chips:[['mail','Correo',c.correo,c.correo?'mailto:'+c.correo:''],['message','WhatsApp',c.whatsapp,waLink(c.whatsapp)],
+        ['image','Galerías',ct0.length?ct0.length+' acceso'+(ct0.length===1?'':'s'):''],['key','Mi espacio',acc0?acc0.usuario:'']],
       prog:[hechas*100/ETAPAS.length,hechas+' de '+ETAPAS.length+' etapas con documento',hechas+' de '+ETAPAS.length+' etapas'],
       acc:[enBtn('Editar datos','edit',()=>abrirDatos(D),'btn-gold'),c.whatsapp?el('a',{class:'btn btn-ghost btn-sm',href:waLink(c.whatsapp),target:'_blank',rel:'noopener'},icoEl('message'),' WhatsApp'):null,
         enBtn('Accesos','key',()=>{D.cerrar();AC.sel.cl='clacc';renderGrp('cl')})]},pintar));
@@ -389,7 +389,7 @@ function seccionSesion(c,pintar){
   if(!FC.okS)sec.append(el('p',{class:'msg'},'Falta la tabla de sesiones (sql/clientes-sesiones.sql).'));
   const ss=sesDe(c.id);if(!ss.length)sec.append(el('p',{class:'muted'},'Todavía no hay sesiones. Agrega la primera abajo.'));
   ss.forEach(x=>sec.append(cardSesion(c,x,pintar)));
-  const tit=el('input',{placeholder:'Sesión (ej. Graduación Mirna)',maxlength:'160',value:c.proyecto||''}),fe=el('input',{type:'date',value:c.fecha||''}),hr=el('input',{placeholder:'Hora (ej. 3:00 pm)',maxlength:'40'});
+  const tit=el('input',{placeholder:'Sesión (ej. Graduación Mirna)',maxlength:'160'}),fe=el('input',{type:'date'}),hr=el('input',{placeholder:'Hora (ej. 3:00 pm)',maxlength:'40'});
   const ag=(typeof D!=='undefined'&&D.agenda)||[];
   const sa=el('select',{'aria-label':'Tomar de la agenda'},el('option',{value:''},'— o toma los datos de una reserva de la agenda —'),
     ...ag.filter(r=>r.estado!=='cancelada').slice().sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha))).slice(0,60).map(r=>el('option',{value:r.id},(r.fecha||'')+' · '+(r.categoria||'')+' · '+(r.nombre||''))));
@@ -458,7 +458,7 @@ async function sincronizarDatos(c,cuenta,quieto){
     const tipo=(TIPOS_SES.find(([re])=>re.test(tit))||[])[1]||'';
     const ses=sesDe(c.id).filter(x=>x.fecha).sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha)))[0];
     const fecha=ses?ses.fecha:(p0&&p0.creado?String(p0.creado).slice(0,10):'');
-    const cand={correo:mail,whatsapp:tel,proyecto:tit,tipo,fecha,galeria_url:''},nom={correo:'correo',whatsapp:'WhatsApp',proyecto:'proyecto',tipo:'tipo de sesión',fecha:'fecha'};
+    const cand={correo:mail,whatsapp:tel},nom={correo:'correo',whatsapp:'WhatsApp'};
     const body={},hechos=[];
     const generico=v=>/^sesi[oó]nes?$/i.test(String(v||'').trim());
     for(const k of Object.keys(cand)){
@@ -487,7 +487,6 @@ function seccionEntregas(c,pintar,D){
         if(!confirm('¿Desvincular esta cuenta de '+c.nombre+'?\n\nLa galería, sus archivos y su acceso NO se tocan; solo deja de aparecer en esta ficha.'))return;
         if(await enPatchCuenta(x,{cliente_id:null})){toast('Desvinculada (la galería sigue intacta)');pintar();refrescaLista()}}},'Desvincular')));
     sec.append(box)});
-  if(c.galeria_url)sec.append(el('div',{class:'fc-acts'},el('button',{class:'btn btn-ghost btn-sm',type:'button',onclick:()=>window.open(c.galeria_url,'_blank','noopener')},'Ver galería en Pixieset')));
   const libres=(EN.cuentas||[]).filter(x=>!x.cliente_id);
   const mini=el('div',{class:'fc-mini'});
   if(libres.length){
@@ -810,7 +809,7 @@ window.renderClAccesos=function(box){
       if(!ens.length)f.push(faltaAcc('Entregas (galería)','Crear acceso',()=>enNuevaCuenta(c)));
       if(ac)f.push(filaAcc('Mi espacio','ac',ac,c.nombre,c));
       else f.push(c.correo?faltaAcc('Mi espacio','Crear acceso',()=>acGenerar('cliente',c).then(redoAcc)):el('div',{class:'prow',style:'cursor:default'},el('span',{class:'muted',style:'font-size:.85rem'},'Mi espacio: agrega su correo en la ficha para darle acceso.')));
-      g.append(tarjeta(c.nombre,c.proyecto||c.correo||'',c.activo?'Studios':'Studios · inactivo',f));n++});
+      g.append(tarjeta(c.nombre,c.correo||'',c.activo?'Studios':'Studios · inactivo',f));n++});
     corp.forEach(c=>{
       if(!ok('corp',c.nombre+' '+(c.usuario||'')))return;
       g.append(tarjeta(c.nombre,'Plataforma de producción · '+(EN_TIPOS[c.tipo]||[c.tipo])[0],'Corporativo',[filaAcc('Producción y Entregas','en',c,c.nombre,c)]));n++});
