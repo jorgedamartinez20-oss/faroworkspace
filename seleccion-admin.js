@@ -99,20 +99,25 @@
   }
 
   /* ---------- vista previa: marca de agua + calidad muy baja (en tu navegador) ---------- */
+  let _marca = null;
+  function cargarMarca() {
+    return _marca || (_marca = new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { _marca = null; no(new Error('No se pudo cargar el logo de la marca de agua')); }; i.src = 'faro-marca.png?v=1'; }));
+  }
   async function vistaPrevia(file, o) {
     const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
     const k = Math.min(1, o.lado / Math.max(bmp.width, bmp.height)), w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
     const c = document.createElement('canvas'); c.width = w; c.height = h;
     const x = c.getContext('2d'); x.drawImage(bmp, 0, 0, w, h); bmp.close && bmp.close();
-    const fs = Math.max(14, Math.round(Math.min(w, h) / 14));
-    x.save(); x.translate(w / 2, h / 2); x.rotate(-Math.PI / 6); x.textAlign = 'center'; x.textBaseline = 'middle';
-    const diag = Math.hypot(w, h), paso = fs * 3.4;
-    for (let yy = -diag / 2; yy < diag / 2; yy += paso) for (let xx = -diag / 2, n = 0; xx < diag / 2; xx += fs * 11, n++) {
-      const oy = yy + (n % 2 ? paso / 2 : 0);
-      x.font = '700 ' + fs + 'px Lato,Arial,sans-serif'; x.lineWidth = Math.max(2, fs / 9); x.strokeStyle = 'rgba(20,20,22,.38)'; x.fillStyle = 'rgba(255,255,255,.52)';
-      x.strokeText('FARO STUDIOS', xx, oy); x.fillText('FARO STUDIOS', xx, oy);
-      x.font = '400 ' + Math.round(fs * .5) + 'px Lato,Arial,sans-serif'; x.lineWidth = 2; x.strokeText('SOLO VISTA PREVIA', xx, oy + fs * .85); x.fillText('SOLO VISTA PREVIA', xx, oy + fs * .85);
-    }
+    /* marca de agua suave: logo al centro y "Ronda de selección" debajo */
+    const logo = await cargarMarca();
+    const lw = Math.min(w * 0.5, h * 0.62), lh = lw * logo.height / logo.width, fs = Math.max(11, Math.round(lw / 11));
+    const cy = h / 2 - fs * 0.9;
+    x.save(); x.textAlign = 'center'; x.textBaseline = 'top';
+    x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = Math.max(6, lw / 22); x.shadowOffsetY = 1;
+    x.globalAlpha = 0.5; x.drawImage(logo, w / 2 - lw / 2, cy - lh / 2, lw, lh);
+    x.globalAlpha = 0.72; x.fillStyle = '#fff'; x.font = '700 ' + fs + 'px Lato,Arial,sans-serif';
+    if ('letterSpacing' in x) x.letterSpacing = Math.round(fs * 0.22) + 'px';
+    x.fillText('RONDA DE SELECCIÓN', w / 2, cy + lh / 2 + fs * 0.7);
     x.restore();
     const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', o.calidad));
     return { blob, w, h };
