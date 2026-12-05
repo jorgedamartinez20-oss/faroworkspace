@@ -89,6 +89,7 @@
           el('div', { class: 'se-grid' }, ...nueva.items.map(i => { const f = S.fotosSel[i.id], im = el('img', { alt: i.nombre }); if (f) miniatura(f.ruta).then(u => { im.src = u; }); return el('figure', {}, im, el('figcaption', {}, '#' + num(i.numero))); })),
           el('p', { class: 'se-meta' }, 'Archivos: ' + nueva.items.map(i => i.nombre).join(', ')),
           el('div', { class: 'se-acc' }, el('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => { navigator.clipboard.writeText(nueva.items.map(i => i.nombre).join('\n')).then(() => ctx.toast('Nombres de archivo copiados')); } }, 'Copiar nombres de archivo'),
+            ctx.galeria ? el('button', { class: 'btn btn-gold btn-sm', type: 'button', onclick: () => ctx.galeria(cli, nueva.items) }, 'Crear galería con las seleccionadas') : null,
             el('button', { class: 'btn btn-gold btn-sm', type: 'button', onclick: async () => { const x = await ctx.api('/rest/v1/se_solicitudes?id=eq.' + nueva.id, { method: 'PATCH', body: { estado: 'atendida' }, headers: { Prefer: 'return=minimal' } }); if (x.ok) { ctx.toast('Marcada como atendida'); recarga(); } } }, 'Marcar como pasada a galería'))) : null,
         el('div', { class: 'se-acc' }, el('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => detalle(r) }, 'Abrir'))));
     });

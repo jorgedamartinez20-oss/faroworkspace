@@ -887,7 +887,7 @@ summary{transition:color .18s}
 <script src="documentos.js?v=20261128d"></script>
 <script src="resenas-admin.js"></script>
 <script src="cupones-admin.js"></script>
-<script src="seleccion-admin.js?v=20261205d"></script>
+<script src="seleccion-admin.js?v=20261205e"></script>
 <script src="recursos-docentes.js?v=20261026a"></script>
 <script src="musicpro.js?v=20261117c"></script>
 <script src="clientes-ficha.js?v=20261205c"></script>
@@ -5117,7 +5117,7 @@ function mpTab(){try{FaroMusicPro.iniciar($('#mp-body'),{api:(p,o)=>api(p,o),toa
 function prdTab(){try{FaroProd.iniciar($('#prd-body'),{owner:()=>!!ME.owner,uid:()=>ME.uid||'',usuarios:async()=>{if(!ME.owner)return[];try{const r=await api('/rest/v1/admin_equipo?select=user_id,nombre,usuario,activo&order=creado.asc');return r.ok?await r.json():[]}catch(e){return[]}},api:(p,o)=>api(p,o),raw:async(p,i)=>{if(S&&S.exp-60000<Date.now())await refresh();i=i||{};return fetch(SB.url+p,{method:i.method||'GET',headers:Object.assign({apikey:SB.key,Authorization:'Bearer '+(S?S.access:SB.key)},i.headers||{}),body:i.body})},toast,errText,sbUrl:SB.url})}catch(e){console.error(e);toast('No se pudo abrir Producciones')}}
 function sbtTab(){try{FaroSubs.iniciar($('#sbt-body'),{toast})}catch(e){console.error(e);toast('No se pudo abrir Subtítulos')}}
 function clrTab(){try{FaroColor.iniciar($('#clr-body'),{toast})}catch(e){console.error(e);toast('No se pudo abrir Colorimetría')}}
-function selCtx(){return {api:(p,o)=>api(p,o),raw:async(p,i)=>{if(S&&S.exp-60000<Date.now())await refresh();i=i||{};return fetch(SB.url+p,{method:i.method||'GET',headers:Object.assign({apikey:SB.key,Authorization:'Bearer '+(S?S.access:SB.key)},i.headers||{}),body:i.body})},toast,errText,base:()=>'https://www.farostudios.net/rondaseleccion'}}
+function selCtx(){return {api:(p,o)=>api(p,o),raw:async(p,i)=>{if(S&&S.exp-60000<Date.now())await refresh();i=i||{};return fetch(SB.url+p,{method:i.method||'GET',headers:Object.assign({apikey:SB.key,Authorization:'Bearer '+(S?S.access:SB.key)},i.headers||{}),body:i.body})},toast,errText,galeria:(cli,items)=>enGaleriaSeleccion(cli,items),base:()=>'https://www.farostudios.net/rondaseleccion'}}
 async function selBadge(){try{const n=await FaroSeleccion.pendientes(selCtx()),b=$('#nsel');if(b){b.textContent=n;b.hidden=!n}}catch(e){}}
 function selTab(){try{FaroSeleccion.iniciar($('#sel-body'),selCtx())}catch(e){console.error(e);toast('No se pudo abrir Selección')}}
 function cupTab(){try{FaroCupones.iniciar($('#cup-body'),{api:(p,o)=>api(p,o),toast,errText})}catch(e){console.error(e);toast('No se pudo abrir Cupones')}}
@@ -5324,6 +5324,36 @@ function enVerAcceso(c){
 }
 
 /* ---------- nuevo proyecto ---------- */
+/* ---------- galería nueva con las fotos que el cliente eligió en su ronda de selección ---------- */
+async function enGaleriaSeleccion(cli,items){
+  if(!EN.cargado)await enCargar();
+  const ct=(EN.cuentas||[]).filter(x=>x.cliente_id===cli.id),c=ct.find(x=>x.tipo==='galeria')||ct[0];
+  if(!c){toast('Primero vincula la cuenta de Entregas de este cliente (sección «Galería y entregas» de su ficha)');return}
+  const D=enDrawer('Galería con las fotos elegidas · '+cli.nombre);
+  const t=el('input',{value:'Fotos elegidas · '+cli.nombre});
+  const inp=el('input',{type:'file',multiple:'',accept:'image/*',style:'display:none'});
+  const est=el('p',{class:'muted',style:'margin:8px 0'},'');
+  const nombres=new Map(items.map(i=>[String(i.nombre||'').toLowerCase(),i]));
+  inp.addEventListener('change',async()=>{
+    const todos=[...inp.files];inp.value='';
+    const ok=todos.filter(f=>nombres.has(f.name.toLowerCase()));
+    const faltan=items.filter(i=>!ok.some(f=>f.name.toLowerCase()===String(i.nombre||'').toLowerCase()));
+    if(!ok.length){est.textContent='Ninguno de los archivos elegidos coincide con las fotos que eligió el cliente. Selecciona la carpeta de la sesión (puedes marcar todas con Cmd+A).';return}
+    if(faltan.length&&!confirm('Faltan '+faltan.length+' foto(s) entre los archivos que elegiste:\n'+faltan.map(i=>'#'+String(i.numero).padStart(3,'0')+' '+i.nombre).join('\n')+'\n\n¿Crear la galería con las '+ok.length+' que sí están?'))return;
+    est.textContent='Creando galería…';
+    try{
+      const titulo=t.value.trim()||('Fotos elegidas · '+cli.nombre);
+      const x=await api('/rest/v1/en_proyectos',{method:'POST',body:{cuenta_id:c.user_id,titulo,rondas_max:null,config:{estilo:1,paleta:'marfil'}},headers:{Prefer:'return=representation'}});
+      if(!x.ok)throw new Error(await errText(x));
+      const p=(await x.json())[0];EN.proy.unshift(p);
+      await enSubirArchivos(p,ok,(h,tt,fa)=>{est.textContent='Subiendo originales: '+h+' de '+tt+(fa?' · '+fa+' con error':'')});
+      renderEn();D.cerrar();toast('Galería creada con '+ok.length+' fotos · en Entregas ya puedes ponerle música, estilo y compartirla');enEditor(p.id);
+    }catch(e){est.textContent=e.message||'No se pudo crear la galería'}
+  });
+  D.body.append(el('p',{class:'muted'},'Se subirán solo las '+items.length+' fotos que eligió el cliente, en calidad completa, desde tu computadora. Elige los archivos originales de la sesión: se toman únicamente los que coinciden por nombre.'),
+    el('label',{class:'dfl'},'Nombre de la galería',t),inp,enBtn('Elegir originales y crear galería','image',()=>inp.click(),'btn-gold'),est);
+}
+
 function enNuevoProyecto(c){
   const D=enDrawer('Nuevo proyecto · '+c.nombre);
   const t=el('input',{id:'enp-t',placeholder:c.tipo==='galeria'?'Ej. Boda Ana y Luis':'Ej. Video institucional 2026'});
