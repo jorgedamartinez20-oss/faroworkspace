@@ -887,10 +887,10 @@ summary{transition:color .18s}
 <script src="documentos.js?v=20261128d"></script>
 <script src="resenas-admin.js"></script>
 <script src="cupones-admin.js"></script>
-<script src="seleccion-admin.js?v=20261205a"></script>
+<script src="seleccion-admin.js?v=20261205b"></script>
 <script src="recursos-docentes.js?v=20261026a"></script>
 <script src="musicpro.js?v=20261117c"></script>
-<script src="clientes-ficha.js?v=20261205a"></script>
+<script src="clientes-ficha.js?v=20261205b"></script>
 <script src="producciones-doc.js?v=20261101a"></script>
 <script src="producciones.js?v=20261126a"></script>
 <script src="produccion-cliente.js?v=20261101b"></script>
@@ -5118,7 +5118,8 @@ function mpTab(){try{FaroMusicPro.iniciar($('#mp-body'),{api:(p,o)=>api(p,o),toa
 function prdTab(){try{FaroProd.iniciar($('#prd-body'),{owner:()=>!!ME.owner,uid:()=>ME.uid||'',usuarios:async()=>{if(!ME.owner)return[];try{const r=await api('/rest/v1/admin_equipo?select=user_id,nombre,usuario,activo&order=creado.asc');return r.ok?await r.json():[]}catch(e){return[]}},api:(p,o)=>api(p,o),raw:async(p,i)=>{if(S&&S.exp-60000<Date.now())await refresh();i=i||{};return fetch(SB.url+p,{method:i.method||'GET',headers:Object.assign({apikey:SB.key,Authorization:'Bearer '+(S?S.access:SB.key)},i.headers||{}),body:i.body})},toast,errText,sbUrl:SB.url})}catch(e){console.error(e);toast('No se pudo abrir Producciones')}}
 function sbtTab(){try{FaroSubs.iniciar($('#sbt-body'),{toast})}catch(e){console.error(e);toast('No se pudo abrir Subtítulos')}}
 function clrTab(){try{FaroColor.iniciar($('#clr-body'),{toast})}catch(e){console.error(e);toast('No se pudo abrir Colorimetría')}}
-function selTab(){try{FaroSeleccion.iniciar($('#sel-body'),{api:(p,o)=>api(p,o),raw:async(p,i)=>{if(S&&S.exp-60000<Date.now())await refresh();i=i||{};return fetch(SB.url+p,{method:i.method||'GET',headers:Object.assign({apikey:SB.key,Authorization:'Bearer '+(S?S.access:SB.key)},i.headers||{}),body:i.body})},toast,errText,base:()=>'https://www.farostudios.net/rondaseleccion'})}catch(e){console.error(e);toast('No se pudo abrir Selección')}}
+function selCtx(){return {api:(p,o)=>api(p,o),raw:async(p,i)=>{if(S&&S.exp-60000<Date.now())await refresh();i=i||{};return fetch(SB.url+p,{method:i.method||'GET',headers:Object.assign({apikey:SB.key,Authorization:'Bearer '+(S?S.access:SB.key)},i.headers||{}),body:i.body})},toast,errText,base:()=>'https://www.farostudios.net/rondaseleccion'}}
+function selTab(){try{FaroSeleccion.iniciar($('#sel-body'),selCtx())}catch(e){console.error(e);toast('No se pudo abrir Selección')}}
 function cupTab(){try{FaroCupones.iniciar($('#cup-body'),{api:(p,o)=>api(p,o),toast,errText})}catch(e){console.error(e);toast('No se pudo abrir Cupones')}}
 async function enPatch(tabla,lista,id,body){
   const r=await api('/rest/v1/'+tabla+'?id=eq.'+encodeURIComponent(id),{method:'PATCH',body,headers:{Prefer:'return=minimal'}});

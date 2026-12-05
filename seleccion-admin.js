@@ -14,7 +14,8 @@
     return e;
   };
   const S = { rondas: [], fotos: {}, elegidas: {}, sols: {}, cargando: false, falta: false, error: '' };
-  let host = null, ctx = null, css1 = false;
+  let host = null, ctx = null, css1 = false, alCambiar = null;
+  const recarga = () => (alCambiar ? alCambiar() : cargar());
   const Q = n => 'Q' + (Math.round(Number(n) * 100) / 100).toLocaleString('es-GT');
   const fdh = v => { try { return new Date(v).toLocaleString('es-GT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'America/Guatemala' }); } catch (e) { return ''; } };
   const num = n => String(n).padStart(3, '0');
@@ -156,9 +157,10 @@
       el('label', {}, el('span', {}, 'Tamaño del lado largo: ', ladoT), lado));
   }
 
-  function formNueva() {
+  function formNueva(cli) {
     const d = drawer('Nueva ronda de selección'), est = {};
     const nom = el('input', { type: 'text', placeholder: 'Nombre de la clienta', maxlength: 120 }), cor = el('input', { type: 'email', placeholder: 'correo@ejemplo.com' });
+    if (cli) { nom.value = cli.nombre || ''; cor.value = cli.correo || ''; }
     const pre = el('input', { type: 'number', value: 50, min: 0, step: '0.01' }), hrs = el('input', { type: 'number', value: 5, min: 1, max: 72 });
     const bar = el('div', { class: 'se-bar', hidden: true }, el('i')), msg = el('p', { class: 'se-meta' });
     const crear = el('button', { class: 'btn btn-gold', type: 'button' }, 'Crear ronda y preparar fotos');
@@ -168,11 +170,11 @@
       crear.disabled = true; bar.hidden = false;
       try {
         const id = crypto.randomUUID(), codigo = codigoNuevo();
-        const r = await ctx.api('/rest/v1/se_rondas', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { id, nombre: nom.value.trim(), correo: cor.value.trim().toLowerCase(), codigo_hash: await sha(norm(codigo) + ':' + id), precio: Number(pre.value) || 0, ventana_horas: Math.max(1, Math.min(72, Number(hrs.value) || 5)) } });
+        const r = await ctx.api('/rest/v1/se_rondas', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { id, cliente_id: cli ? cli.id : null, nombre: nom.value.trim(), correo: cor.value.trim().toLowerCase(), codigo_hash: await sha(norm(codigo) + ':' + id), precio: Number(pre.value) || 0, ventana_horas: Math.max(1, Math.min(72, Number(hrs.value) || 5)) } });
         if (!r.ok) throw new Error(await ctx.errText(r));
         const n = await agregarFotos(id, est.files, est, (h, t) => { bar.firstChild.style.width = Math.round(h / t * 100) + '%'; msg.textContent = 'Preparando ' + h + ' de ' + t + '…'; });
         S.rondas.unshift({ id, nombre: nom.value.trim(), correo: cor.value.trim().toLowerCase(), precio: Number(pre.value) || 0, ventana_horas: Number(hrs.value) || 5, estado: 'lista' });
-        d.dr.textContent = ''; d.dr.append(el('h3', {}, 'Ronda lista'), entrega(nom.value.trim(), cor.value.trim().toLowerCase(), codigo, Number(pre.value) || 0, Number(hrs.value) || 5, n), el('button', { class: 'btn btn-ghost', type: 'button', onclick: () => { d.cerrar(); cargar(); } }, 'Listo'));
+        d.dr.textContent = ''; d.dr.append(el('h3', {}, 'Ronda lista'), entrega(nom.value.trim(), cor.value.trim().toLowerCase(), codigo, Number(pre.value) || 0, Number(hrs.value) || 5, n), el('button', { class: 'btn btn-ghost', type: 'button', onclick: () => { d.cerrar(); recarga(); } }, 'Listo'));
       } catch (e) { ctx.toast(e.message); crear.disabled = false; }
     };
     d.dr.append(el('label', {}, 'Cliente', nom), el('label', {}, 'Correo (con el que entrará)', cor),
@@ -216,7 +218,7 @@
       cuerpo.append(el('details', {}, el('summary', {}, 'Agregar más fotos'), selectorFotos(est), bar, el('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: async e => { if (!est.files.length) return ctx.toast('Elige fotos'); e.target.disabled = true; bar.hidden = false; const n = await agregarFotos(r.id, est.files, est, (h, t) => { bar.firstChild.style.width = Math.round(h / t * 100) + '%'; }); ctx.toast(n + ' foto(s) agregadas'); d.cerrar(); detalle(r); } }, 'Subir vistas previas'), mas));
       cuerpo.append(el('div', { class: 'se-acc', style: 'margin-top:1rem' },
         el('button', { class: 'btn btn-gold btn-sm', type: 'button', onclick: () => rehabilitar(r, d) }, 'Habilitar de nuevo (código nuevo)'),
-        r.estado !== 'cerrada' ? el('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: async () => { if (!confirm('¿Cerrar el acceso del cliente?')) return; const x = await ctx.api('/rest/v1/se_rondas?id=eq.' + r.id, { method: 'PATCH', body: { estado: 'cerrada', sesion_hash: null }, headers: { Prefer: 'return=minimal' } }); if (x.ok) { d.cerrar(); cargar(); } } }, 'Cerrar acceso') : null,
+        r.estado !== 'cerrada' ? el('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: async () => { if (!confirm('¿Cerrar el acceso del cliente?')) return; const x = await ctx.api('/rest/v1/se_rondas?id=eq.' + r.id, { method: 'PATCH', body: { estado: 'cerrada', sesion_hash: null }, headers: { Prefer: 'return=minimal' } }); if (x.ok) { d.cerrar(); recarga(); } } }, 'Cerrar acceso') : null,
         el('button', { class: 'btn btn-red btn-sm', type: 'button', onclick: () => borrar(r, fotos, d) }, 'Eliminar ronda')));
     };
     pinta();
@@ -226,7 +228,7 @@
     const codigo = codigoNuevo();
     const x = await ctx.api('/rest/v1/se_rondas?id=eq.' + r.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: { codigo_hash: await sha(norm(codigo) + ':' + r.id), estado: 'lista', abierta_en: null, vence_en: null, intentos: 0, sesion_hash: null, sesion_latido: null } });
     if (!x.ok) return ctx.toast(await ctx.errText(x));
-    d.dr.textContent = ''; d.dr.append(el('h3', {}, 'Acceso habilitado de nuevo'), entrega(r.nombre, r.correo, codigo, r.precio, r.ventana_horas, '—'), el('button', { class: 'btn btn-ghost', type: 'button', onclick: () => { d.cerrar(); cargar(); } }, 'Listo'));
+    d.dr.textContent = ''; d.dr.append(el('h3', {}, 'Acceso habilitado de nuevo'), entrega(r.nombre, r.correo, codigo, r.precio, r.ventana_horas, '—'), el('button', { class: 'btn btn-ghost', type: 'button', onclick: () => { d.cerrar(); recarga(); } }, 'Listo'));
   }
 
   async function borrar(r, fotos, d) {
@@ -235,12 +237,38 @@
       for (const f of fotos) { try { await ctx.raw('/storage/v1/object/seleccion/' + f.ruta, { method: 'DELETE' }); } catch (e) { } }
       const x = await ctx.api('/rest/v1/se_rondas?id=eq.' + r.id, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
       if (!x.ok) throw new Error(await ctx.errText(x));
-      d.cerrar(); cargar(); ctx.toast('Ronda eliminada');
+      d.cerrar(); recarga(); ctx.toast('Ronda eliminada');
     } catch (e) { ctx.toast(e.message); }
   }
 
+  /* bloque dentro de la ficha del cliente: sus rondas y el botón para crear otra, vinculadas a él */
+  async function bloque(h, c, cli) {
+    ctx = c; css(); h.textContent = '';
+    alCambiar = () => bloque(h, c, cli);
+    let rs = [];
+    try {
+      rs = await get('se_rondas?select=id,creado,nombre,correo,precio,ventana_horas,estado,abierta_en,vence_en,enviada_en&cliente_id=eq.' + cli.id + '&order=creado.desc');
+      const ids = rs.map(r => r.id);
+      S.sols = {};
+      if (ids.length) (await get('se_solicitudes?select=*&ronda_id=in.(' + ids.join(',') + ')&order=enviada_en.desc')).forEach(x => { (S.sols[x.ronda_id] = S.sols[x.ronda_id] || []).push(x); });
+    } catch (e) { h.append(el('p', { class: 'se-meta' }, /se_rondas|relation|schema cache/i.test(e.message) ? 'Falta preparar la base de datos de Selección.' : e.message)); return; }
+    if (!rs.length) h.append(el('p', { class: 'se-meta' }, 'Aún no hay ronda de selección para este cliente.'));
+    rs.forEach(r => {
+      const sols = S.sols[r.id] || [], nueva = sols.find(x => x.estado === 'nueva'), last = sols[0];
+      const venc = r.estado === 'abierta' && r.vence_en && new Date(r.vence_en) < new Date();
+      const est = nueva ? ['Solicitud nueva', 'nueva'] : r.estado === 'enviada' ? ['Enviada', ''] : venc ? ['Tiempo agotado', ''] : r.estado === 'abierta' ? ['Cliente eligiendo', 'abierta'] : r.estado === 'cerrada' ? ['Cerrada', ''] : ['Lista · sin entrar', ''];
+      h.append(el('div', { class: 'se-card', style: 'margin:.4rem 0' },
+        el('div', { class: 'r1' }, el('b', {}, 'Ronda · ' + fdh(r.creado)), el('span', { class: 'se-pill ' + est[1] }, est[0])),
+        el('div', { class: 'se-meta' }, Q(r.precio) + ' por foto · ' + r.ventana_horas + ' h de acceso' + (r.vence_en ? ' · vence ' + fdh(r.vence_en) : '')),
+        last ? el('div', {}, el('b', {}, last.cantidad + ' fotos · ' + Q(last.total)), ' · ' + fdh(last.enviada_en)) : null,
+        el('div', { class: 'se-acc' }, el('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => detalle(r) }, 'Abrir'))));
+    });
+    h.append(el('button', { class: 'btn btn-gold btn-sm', type: 'button', onclick: () => formNueva(cli) }, '+ Nueva ronda de selección'));
+  }
+
   window.FaroSeleccion = {
-    iniciar(contenedor, c) { host = contenedor; ctx = c; cargar(); },
+    paraCliente: bloque,
+    iniciar(contenedor, c) { host = contenedor; ctx = c; alCambiar = null; cargar(); },
     pendientes: async c => { try { const r = await c.api('/rest/v1/se_solicitudes?select=id&estado=eq.nueva'); return r.ok ? (await r.json()).length : 0; } catch (e) { return 0; } }
   };
 })();

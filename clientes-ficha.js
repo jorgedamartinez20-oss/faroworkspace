@@ -253,7 +253,7 @@ function ficha(id){
       prog:[hechas*100/ETAPAS.length,hechas+' de '+ETAPAS.length+' etapas con documento',hechas+' de '+ETAPAS.length+' etapas'],
       acc:[enBtn('Editar datos','edit',()=>abrirDatos(D),'btn-gold'),c.whatsapp?el('a',{class:'btn btn-ghost btn-sm',href:waLink(c.whatsapp),target:'_blank',rel:'noopener'},icoEl('message'),' WhatsApp'):null,
         enBtn('Accesos','key',()=>{D.cerrar();AC.sel.cl='clacc';renderGrp('cl')})]},pintar));
-    D.body.append(seccionDatos('cli','cl_clientes',c,null,pintar,false),seccionSesion(c,pintar),seccionEtapas(c,pintar),seccionEntregas(c,pintar,D),seccionAcceso(c,pintar,D),seccionBuzon(c,false));
+    D.body.append(seccionDatos('cli','cl_clientes',c,null,pintar,false),seccionSesion(c,pintar),seccionEtapas(c,pintar),seccionEntregas(c,pintar,D),seccionRonda(c),seccionAcceso(c,pintar,D),seccionBuzon(c,false));
   };
   pintar();
 }
@@ -481,6 +481,7 @@ function seccionEntregas(c,pintar,D){
     if(!ps.length)box.append(el('p',{class:'muted',style:'margin:8px 0 0'},'Esta cuenta aún no tiene proyectos.'));
     box.append(el('div',{class:'fc-acts'},
       el('button',{class:'btn btn-ghost btn-sm',type:'button',onclick:async()=>{await sincronizarDatos(c,x,false);pintar();refrescaLista()}},'Traer datos de la entrega'),
+      el('button',{class:'btn btn-gold btn-sm',type:'button',onclick:()=>{D.cerrar();enNuevoProyecto(x)}},'Crear galería nueva'),
       el('button',{class:'btn btn-ghost btn-sm',type:'button',onclick:()=>{D.cerrar();enPreparar(c)}},'Administrar Entregas'),
       el('button',{class:'btn btn-ghost btn-sm',type:'button',onclick:async()=>{
         if(!confirm('¿Desvincular esta cuenta de '+c.nombre+'?\n\nLa galería, sus archivos y su acceso NO se tocan; solo deja de aparecer en esta ficha.'))return;
@@ -498,6 +499,13 @@ function seccionEntregas(c,pintar,D){
   }else mini.append(el('small',{},ct.length?'No quedan más entregas sueltas por vincular.':'No hay entregas sueltas para vincular.'));
   sec.append(mini);
   if(!ct.length)sec.append(el('div',{class:'fc-acts'},el('button',{class:'btn btn-ghost btn-sm',type:'button',onclick:()=>{D.cerrar();enPreparar(c)}},'Preparar Entregas nuevas')));
+  return sec}
+
+/* ---------- ronda de selección: el paso previo a la galería de este cliente ---------- */
+function seccionRonda(c){
+  const sec=el('div',{class:'fc-sec'},el('h4',{},'Ronda de selección'),el('small',{class:'muted'},'Paso previo a la galería: el cliente ve sus fotos con marca de agua y baja calidad (sin descargar ni compartir), elige y confirma. Luego le entregas la galería completa.'));
+  const h=el('div');sec.append(h);
+  try{FaroSeleccion.paraCliente(h,selCtx(),c)}catch(e){h.append(el('p',{class:'muted'},'No se pudo abrir la ronda de selección.'))}
   return sec}
 
 /* ---------- documentos cargados (los ve el cliente en su espacio) ---------- */

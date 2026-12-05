@@ -88,7 +88,18 @@ Deno.serve(async (req: Request) => {
   if (b.accion === "galeria" || b.accion === "latido") {
     const { data: fotos } = await sb.from("se_fotos").select("id,orden,nombre,ancho,alto").eq("ronda_id", r.id).order("orden");
     const { data: el } = await sb.from("se_elegidas").select("foto_id").eq("ronda_id", r.id);
-    return json(req, { nombre: r.nombre, precio: Number(r.precio), vence_en: r.vence_en, fotos: fotos ?? [], elegidas: (el ?? []).map((x: any) => x.foto_id) });
+    // estética de la galería vinculada a este cliente (paleta y letra); la ronda se ve igual que su galería
+    let tema: { paleta: string | null; fuente: string | null } | null = null;
+    if (r.cliente_id) {
+      const { data: cu } = await sb.from("en_cuentas").select("user_id").eq("cliente_id", r.cliente_id);
+      const ids = (cu ?? []).map((x: any) => x.user_id);
+      if (ids.length) {
+        const { data: pr } = await sb.from("en_proyectos").select("config").in("cuenta_id", ids).order("creado", { ascending: false }).limit(1);
+        const c = (pr?.[0]?.config ?? {}) as Record<string, any>;
+        tema = { paleta: c.paleta ?? null, fuente: c.fuente ?? null };
+      }
+    }
+    return json(req, { nombre: r.nombre, precio: Number(r.precio), horas: r.ventana_horas, vence_en: r.vence_en, tema, fotos: fotos ?? [], elegidas: (el ?? []).map((x: any) => x.foto_id) });
   }
 
   if (b.accion === "foto") {
