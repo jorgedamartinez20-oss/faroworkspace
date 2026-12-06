@@ -155,33 +155,34 @@ async function vistaGaleria(){
   const cerrar=ST.unico?'':'<button class="gb" id="gvol" aria-label="Mis galerías">'+ic('back')+'<span class="t">Galerías</span></button>';
   APP.innerHTML='<div class="gal pre"><header class="gtop" id="gtp"><span class="iso"></span>'+cerrar
     +'<div class="gvista" role="group" aria-label="Vista" id="gvista"><button data-v="editorial" aria-pressed="false" aria-label="Vista editorial" title="Editorial">'+GIC_ED+'</button><button data-v="cuadricula" aria-pressed="false" aria-label="Vista cuadrícula" title="Cuadrícula">'+GIC_CU+'</button></div><span class="sp"></span>'
-    +'<button class="gb" id="glis" aria-label="Mis listas">'+ic('heart')+'<span class="t">Mis listas</span><span class="cnt" id="glc" hidden></span></button>'
+    +(G.pub?'':'<button class="gb" id="glis" aria-label="Mis listas">'+ic('heart')+'<span class="t">Mis listas</span><span class="cnt" id="glc" hidden></span></button>')
     +'<button class="gb pri" id="gdl" aria-label="Descargar">'+ic('dl')+'<span class="t">Descargar</span></button>'
-    +'<button class="gb" id="gay" aria-label="Ayuda">'+ic('help')+'</button>'
-    +'<button class="gb" id="gsal" aria-label="Salir">'+ic('out')+'<span class="t">Salir</span></button></header>'
-   +'<nav class="gbm" id="gbm" aria-label="Acciones principales"><button class="gbm-d" id="gdlm" type="button">'+ic('dl')+'<span>Descargar mis fotos</span></button><button class="gbm-l" id="glim" type="button" aria-label="Mis listas">'+ic('heart')+'<span class="cnt" id="glcm" hidden></span></button></nav>'
+    +(G.pub?'':'<button class="gb" id="gay" aria-label="Ayuda">'+ic('help')+'</button>'
+    +'<button class="gb" id="gsal" aria-label="Salir">'+ic('out')+'<span class="t">Salir</span></button>')+'</header>'
+   +'<nav class="gbm" id="gbm" aria-label="Acciones principales"><button class="gbm-d" id="gdlm" type="button">'+ic('dl')+'<span>Descargar las fotos</span></button>'+(G.pub?'':'<button class="gbm-l" id="glim" type="button" aria-label="Mis listas">'+ic('heart')+'<span class="cnt" id="glcm" hidden></span></button>')+'</nav>'
    +'<section class="gcov" id="gcv"></section>'
    +'<section class="gmuro" id="gmu"><div class="in">'+(cfg.mensaje?'<p class="cab">'+esc(cfg.mensaje)+'</p>':'')+'<div id="gfl"></div><div id="gcuerpo"></div>'
-   +'<div class="gfin" id="gfin"><span class="iso"></span><h2>Gracias por dejarnos contar tu historia</h2><p>Guarda tus favoritas, compártelas con quien quieras y, si te gustó, cuéntanos cómo fue.</p><div class="col"><button class="gbtn p big" id="gfdl" type="button">'+ic('dl')+' Descargar mis fotos</button><button class="gbtn" id="gresb" type="button">'+ic('star')+' Dejar una reseña</button><button class="lnk" id="gprb" type="button">'+ic('bag')+' Pedir impresiones</button></div></div></div>'
+   +(G.pub?'<div class="gfin" id="gfin"><span class="iso"></span><h2>Gracias por ser parte de esta historia</h2><p>Descarga las fotos que quieras y compártelas con quien quieras.</p><div class="col"><button class="gbtn p big" id="gfdl" type="button">'+ic('dl')+' Descargar las fotos</button></div></div></div>':'<div class="gfin" id="gfin"><span class="iso"></span><h2>Gracias por dejarnos contar tu historia</h2><p>Guarda tus favoritas, compártelas con quien quieras y, si te gustó, cuéntanos cómo fue.</p><div class="col"><button class="gbtn p big" id="gfdl" type="button">'+ic('dl')+' Descargar mis fotos</button><button class="gbtn" id="gresb" type="button">'+ic('star')+' Dejar una reseña</button><button class="lnk" id="gprb" type="button">'+ic('bag')+' Pedir impresiones</button></div></div></div>')
    +'<div class="gcon" id="gcon" hidden></div>'
    +'<footer class="gpie">© '+new Date().getFullYear()+' Faro Studios · farostudios.net<br>Todos los derechos reservados</footer></section>'
-   +gCodigoHtml(cfg)
-   +'<button class="gbolsa" id="gbolsa" aria-label="Impresiones">'+ic('bag')+'<span class="cnt" id="gbc" hidden></span></button>'
+   +(G.pub?'':gCodigoHtml(cfg)
+   +'<button class="gbolsa" id="gbolsa" aria-label="Impresiones">'+ic('bag')+'<span class="cnt" id="gbc" hidden></span></button>')
    +'<div class="gmus" id="gmus" hidden><div class="cv" id="gmcv"><span class="iso"></span></div><div class="tx"><b id="gmt"></b><small id="gma"></small></div><button id="gmp" aria-label="Silenciar la música">'+ic('vol')+'</button><i class="eq" aria-hidden="true"><s></s><s></s><s></s></i></div></div>';
   /* portada: estilo, encuadre, oscuridad y movimiento los elige David en Workspace (config.cubierta) */
   gPortadaPinta(cfg,{src:pl&&pl.urlVer||'',titulo,fecha:[fe,sub].filter(Boolean).join(' · '),n:nImg,foco});
   const mh=()=>{const t=$('#gtp');if(t)document.documentElement.style.setProperty('--gh',t.offsetHeight+'px')};mh();addEventListener('resize',mh);
-  $('#gsal').onclick=gConfirmaSalir;const gv=$('#gvol');if(gv)gv.onclick=()=>inicio();
+  const gsal=$('#gsal');if(gsal)gsal.onclick=gConfirmaSalir;const gv=$('#gvol');if(gv)gv.onclick=()=>inicio();
   $('#bver').onclick=gAbrirMuro;
-  $('#gay').onclick=()=>{$('#gmu').scrollIntoView({behavior:'auto'});setTimeout(()=>gTutorial(false),120)};
-  $('#glis').onclick=gAbrirListas;$('#gdl').onclick=()=>gAbrirDescarga('todas');$('#glim').onclick=gAbrirListas;$('#gdlm').onclick=()=>gAbrirDescarga('todas');$('#gfdl').onclick=()=>gAbrirDescarga('todas');
-  $('#gbolsa').onclick=gAbrirBolsa;$('#gresb').onclick=()=>gAbrirResena(true);$('#gprb').onclick=gAbrirBolsa;
+  const gay=$('#gay');if(gay)gay.onclick=()=>{$('#gmu').scrollIntoView({behavior:'auto'});setTimeout(()=>gTutorial(false),120)};
+  const glis=$('#glis'),glim=$('#glim');if(glis)glis.onclick=gAbrirListas;if(glim)glim.onclick=gAbrirListas;
+  $('#gdl').onclick=()=>gAbrirDescarga('todas');$('#gdlm').onclick=()=>gAbrirDescarga('todas');$('#gfdl').onclick=()=>gAbrirDescarga('todas');
+  const gbo=$('#gbolsa'),grb=$('#gresb'),gpr=$('#gprb');if(gbo)gbo.onclick=gAbrirBolsa;if(grb)grb.onclick=()=>gAbrirResena(true);if(gpr)gpr.onclick=gAbrirBolsa;
   document.querySelectorAll('#gvista button').forEach(b=>b.onclick=()=>{G.vista=b.dataset.v;gLS(gKey('faro_vista'),G.vista+'|'+(G.cfg.vista||'editorial'));gPintaMuro()});
   const tp=$('#gtp'),ga=document.querySelector('.gal');
   if(G.onScroll)removeEventListener('scroll',G.onScroll);
   G.onScroll=()=>{const x=scrollY>24||ga.classList.contains('sinenc');tp.classList.toggle('sol',x);ga.classList.toggle('sol',x);gAjustaIconos();gChequeaMedio();gChequeaFin()};
   addEventListener('scroll',G.onScroll,{passive:true});G.onScroll();
-  G.finOk=false;G.codVisto=false;gCodigoLiga();
+  G.finOk=false;G.codVisto=false;if(!G.pub)gCodigoLiga();
   /* en segundo plano solo los enlaces (pesan casi nada); las fotos no se descargan hasta abrir la galería */
   setTimeout(()=>{if(!G.pre&&!G.abierta)G.pre=enlaces(ST.arch.map(a=>a.id)).catch(()=>{})},700);
   gMusicaPrep();
@@ -196,7 +197,7 @@ const GIC_ED='<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentCo
 const GIC_CU='<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>';
 function gPortadaPinta(cfg,d){
   const cb=cfg.cubierta||{},fx=typeof cb.fx==='number'?cb.fx:(+d.foco.x||50)/100,fy=typeof cb.fy==='number'?cb.fy:(+d.foco.y||50)/100;
-  G.pc={estilo:cb.estilo||'centro',titulo:d.titulo,fecha:d.fecha,src:d.src,fx,fy,zoom:+cb.zoom>=1?+cb.zoom:1,ov:Math.max(0,Math.min(70,+cb.ov||0)),tam:Math.max(40,Math.min(160,+cb.tam||100)),movimiento:cb.mov!==false,pie:d.n+' fotografías · Galería privada'};
+  G.pc={estilo:cb.estilo||'centro',titulo:d.titulo,fecha:d.fecha,src:d.src,fx,fy,zoom:+cb.zoom>=1?+cb.zoom:1,ov:Math.max(0,Math.min(70,+cb.ov||0)),tam:Math.max(40,Math.min(160,+cb.tam||100)),movimiento:cb.mov!==false,pie:d.n+' fotografías · '+(G.pub?'Faro Studios':'Galería privada')};
   const box=document.getElementById('gcv');if(!box||!window.FaroPortada)return;
   G.pcv=FaroPortada.render(box,G.pc,{boton:true,movimiento:false});
   const m=()=>{const x=box.clientWidth<700;box.classList.toggle('fpph',x);gAjustaIconos()};m();
@@ -265,7 +266,7 @@ async function gAbrirMuro(silencio){
     /* la portada queda como encabezado corto, arriba */
     window.scrollTo(0,0);if(G.onScroll)G.onScroll();
     /* primera vez: la carta de bienvenida ya está lista debajo de la cortina; se ve en cuanto ésta se abre */
-    const hayTut=PREVIA?silencio!==true:!gLS(gKey('faro_tut')); /* en la vista previa siempre sale (no se guarda), para que lo revises */
+    const hayTut=G.pub?false:PREVIA?silencio!==true:!gLS(gKey('faro_tut')); /* en la vista previa siempre sale (no se guarda), para que lo revises */
     G.finOk=!hayTut;
     const bv=hayTut?gBienvenida():null;
     if(cor)await cor.fin();
@@ -297,7 +298,7 @@ function gBienvenida(){
 }
 /* la reseña va al final: solo cuando ya no hay tutorial pendiente y la persona llegó al cierre bajando */
 function gChequeaFin(){
-  if(PREVIA||G.fin||!G.abierta||!G.finOk||document.querySelector('.gt,.gm'))return;
+  if(PREVIA||G.pub||G.fin||!G.abierta||!G.finOk||document.querySelector('.gt,.gm'))return;
   const f=document.getElementById('gfin');if(!f)return;
   const r=f.getBoundingClientRect();
   if(((r.top<innerHeight*.6&&r.bottom>0)||innerHeight+scrollY>=document.documentElement.scrollHeight-60)&&scrollY>400)gLlegoAlFinal();
@@ -388,11 +389,18 @@ function gMusicaSync(){
 }
 /* hasta 3 canciones: suenan en orden y en bucle. El cliente solo puede silenciar (no pausar, adelantar ni cambiar). */
 async function gMusicaPrep(){
-  const c=G.cfg;if(!c||!(c.musicas&&c.musicas.length||c.musica)||!ST.p||ST.p.id==='pub')return;
+  const c=G.cfg;if(!c||!ST.p)return;
+  if(G.pub){if(!(ST.musicaPub&&ST.musicaPub.length))return}
+  else if(!(c.musicas&&c.musicas.length||c.musica)||ST.p.id==='pub')return;
   try{
-    if(SES&&SES.exp-60000<Date.now())await refreshSes();
-    const r=await fetch(FILES+'/api/mi/musica',{method:'POST',headers:{Authorization:'Bearer '+SES.access,'Content-Type':'application/json'},body:JSON.stringify({proyecto:ST.p.id})});
-    if(!r.ok)return;const j=await r.json();const lista=j.musicas||(j.musica?[j.musica]:[]);if(!lista.length||!$('#gmus'))return;
+    let lista;
+    if(G.pub)lista=ST.musicaPub.slice();
+    else{
+      if(SES&&SES.exp-60000<Date.now())await refreshSes();
+      const r=await fetch(FILES+'/api/mi/musica',{method:'POST',headers:{Authorization:'Bearer '+SES.access,'Content-Type':'application/json'},body:JSON.stringify({proyecto:ST.p.id})});
+      if(!r.ok)return;const j=await r.json();lista=j.musicas||(j.musica?[j.musica]:[]);
+    }
+    if(!lista.length||!$('#gmus'))return;
     /* orden aleatorio en cada entrada (y nunca empieza con la misma que la vez anterior) */
     for(let i=lista.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[lista[i],lista[j]]=[lista[j],lista[i]]}
     if(lista.length>1&&gLS(gKey('faro_ult'))===lista[0].nombre){const t=lista[0];lista[0]=lista[1];lista[1]=t}
@@ -448,7 +456,7 @@ function gTile(a,i,cap){
   const l=gLink(a.id),on=ST.favs.has(a.id),vid=a.tipo==='video';
   return '<div class="gph" data-i="'+i+'"><button class="ver" aria-label="Abrir foto '+(i+1)+'">'
     +(vid?'<video src="'+esc(l.urlVer||'')+'#t=0.1" preload="metadata" muted playsinline></video><span class="vid">'+ic('play')+'</span>':'<img loading="lazy" decoding="async" alt="" src="'+esc(l.urlMini||l.urlVer||'')+'">')+'</button>'
-    +'<div class="acts"><button class="gh'+(on?' on':'')+'" data-a="fav" data-id="'+a.id+'" aria-label="Guardar en una lista">'+ic('heart')+'</button>'
+    +'<div class="acts">'+(G.pub?'':'<button class="gh'+(on?' on':'')+'" data-a="fav" data-id="'+a.id+'" aria-label="Guardar en una lista">'+ic('heart')+'</button>')
     +(vid?'':'<button class="gi" data-a="ig" data-id="'+a.id+'" aria-label="A mi historia de Instagram">'+ic('ig')+'</button>')
     +'<button data-a="dl" data-id="'+a.id+'" aria-label="Descargar">'+ic('dl')+'</button></div></div>'+(cap||'');
 }
@@ -531,16 +539,16 @@ function gAbrirVisor(i){
   document.body.append(lb);document.body.style.overflow='hidden';
   const pinta=()=>{const a=v[k],l=gLink(a.id),img=a.tipo==='imagen';
     lb.innerHTML='<div class="bar"><span>'+(k+1)+' / '+v.length+'</span>'
-     +'<button id="glbh" data-id="'+a.id+'" class="'+(ST.favs.has(a.id)?'on':'')+'" aria-label="Guardar en una lista">'+ic('heart')+'<span class="t">Guardar</span></button>'
+     +(G.pub?'':'<button id="glbh" data-id="'+a.id+'" class="'+(ST.favs.has(a.id)?'on':'')+'" aria-label="Guardar en una lista">'+ic('heart')+'<span class="t">Guardar</span></button>')
      +(img?'<button id="glbi" aria-label="A mi historia de Instagram">'+ic('ig')+'<span class="t">Historia</span></button>':'')
      +'<button id="glbd" class="pri" aria-label="Descargar">'+ic('dl')+'<span class="t">Descargar</span></button>'
-     +(img?'<button id="glbp" aria-label="Pedir impresión">'+ic('bag')+'<span class="t">Imprimir</span><span class="cnt" id="glbpc" hidden></span></button>':'')
+     +(img&&!G.pub?'<button id="glbp" aria-label="Pedir impresión">'+ic('bag')+'<span class="t">Imprimir</span><span class="cnt" id="glbpc" hidden></span></button>':'')
      +'<button id="glbx" aria-label="Cerrar">'+ic('x')+'</button></div>'
      +'<div class="st"><button class="nv l" id="glbl" aria-label="Anterior">'+ic('prev')+'</button>'
      +(a.tipo==='video'?'<video controls autoplay playsinline src="'+esc(l.urlVer)+'"></video>':'<img alt="" src="'+esc(l.urlVer)+'">')
      +'<button class="nv r" id="glbn" aria-label="Siguiente">'+ic('next')+'</button></div>'+(img?gMetaHtml(a)||'<div class="gmeta" style="opacity:.0;min-height:44px"></div>':'<div class="gmeta" style="opacity:0;min-height:44px"></div>');
     $('#glbx',lb).onclick=cierra;$('#glbl',lb).onclick=()=>ir(-1);$('#glbn',lb).onclick=()=>ir(1);
-    $('#glbh',lb).onclick=()=>gAbrirGuardar(a);$('#glbd',lb).onclick=()=>gAbrirDescarga('una',a);
+    const gbh=$('#glbh',lb);if(gbh)gbh.onclick=()=>gAbrirGuardar(a);$('#glbd',lb).onclick=()=>gAbrirDescarga('una',a);
     const bi=$('#glbi',lb);if(bi)bi.onclick=()=>gAbrirHistoria(a);
     G.lbId=a.id;gContadores();const bp=$('#glbp',lb);if(bp)bp.onclick=()=>{gAgregaCarro(a.id);gToastAcc('Agregada a tus impresiones','Quitar',()=>gQuitaCarro(a.id))};
     const ni=v[(k+1)%v.length],nl=gLink(ni.id);if(nl.urlVer&&ni.tipo==='imagen'){const pre=new Image();pre.src=nl.urlVer}};
@@ -555,6 +563,7 @@ function gAbrirVisor(i){
 
 /* ================= LISTAS ================= */
 async function gCargarListas(){
+  if(G.pub){G.listas=[];return}
   const p=ST.p;G.listas=[];
   const ls=await rows('en_listas','proyecto_id=eq.'+p.id+'&select=id,nombre,token,creado&order=creado.asc');
   if(ls.length){
@@ -673,7 +682,7 @@ async function gAbrirDescarga(modo,una){
     +'<div class="acts" style="justify-content:center;margin-top:8px"><button class="btn2 p" id="gdo">'+ic('dl')+' <span id="gdot">Descargar</span></button></div></div>'+gX,true);
   const cantidad=()=>S.modo==='una'?1:S.modo==='lista'?((G.listas.find(l=>l.id===S.lista)||{ids:new Set()}).ids.size):imgs.length;
   const pinta=()=>{
-    const modos=sinFija?[['una','Esta foto']]:[['todas','Todas · ZIP'],['lista','Una lista']];
+    const modos=sinFija?[['una','Esta foto']]:G.pub?[['todas','Todas · ZIP']]:[['todas','Todas · ZIP'],['lista','Una lista']];
     $('#gdm',m).innerHTML=modos.map(x=>'<button data-m="'+x[0]+'" aria-pressed="'+(S.modo===x[0])+'">'+x[1]+'</button>').join('');
     $('#gdl2',m).innerHTML=S.modo==='lista'?(G.listas.length?'<div class="modos">'+G.listas.map(l=>'<button data-l="'+l.id+'" aria-pressed="'+(S.lista===l.id)+'">'+esc(l.nombre)+' · '+l.ids.size+'</button>').join('')+'</div>':'<p style="margin:0 auto">Todavía no tienes listas.</p>'):'';
     const wh=dim?dim:{w:0,h:0},mb0=peso?peso/1048576:0;
@@ -962,6 +971,8 @@ async function listaPublica(token){
   APP.innerHTML='<div class="lg"><p style="position:relative;color:var(--muted)">Abriendo…</p></div>';
   let d=null;
   try{const r=await fetch(FILES+'/api/lista/enlaces',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token})});if(r.ok)d=await r.json()}catch(e){}
+  let pub=null;try{if(d&&typeof d.lista==='string'&&d.lista[0]==='{'){const x=JSON.parse(d.lista);if(x&&x.pub)pub=x}}catch(e){}
+  if(pub&&d.archivos&&d.archivos.some(a=>!(a.meta&&a.meta.musica)))return galeriaPublica(d,pub);
   if(!d||!d.archivos||!d.archivos.length){document.body.className='dots';APP.innerHTML='<div class="lg"><div class="lg-card"><div class="lg-top"><span class="iso"></span><h1>FARO</h1><p>Studios</p></div><div class="lg-body"><p>Este enlace ya no está disponible o la lista está vacía. Pídele a quien te lo compartió que lo revise.</p></div></div></div>';return}
   G.cfg={paleta:d.config&&d.config.paleta,fuente:d.config&&d.config.fuente,meta:d.config&&d.config.meta};gAplica(G.cfg);
   ST.arch=d.archivos.map(a=>({id:a.id,nombre:a.nombre,tipo:'imagen',meta:a.meta||{}}));
@@ -975,6 +986,17 @@ async function listaPublica(token){
   document.querySelectorAll('#gcuerpo img').forEach(im=>{const ok=()=>im.classList.add('ok');im.complete?ok():im.onload=ok;im.onerror=ok});
   document.querySelectorAll('#gcuerpo .gph').forEach(t=>{t.querySelector('.ver').onclick=()=>gVisorPublico(+t.dataset.i);
     t.querySelector('.acts button').onclick=e=>{e.stopPropagation();gBajaUna(v[+t.dataset.i])}});
+}
+/* ================= GALERÍA PÚBLICA (un enlace para todos: misma vista y música que la privada, sin cuenta, sin listas, sin carrito) ================= */
+async function galeriaPublica(d,pub){
+  G.pub=true;
+  const mus=d.archivos.filter(a=>a.meta&&a.meta.musica),fotos=d.archivos.filter(a=>!(a.meta&&a.meta.musica));
+  ST.arch=fotos.map(a=>({id:a.id,nombre:a.nombre,tipo:'imagen',meta:a.meta||{}}));
+  ST.links={};fotos.forEach(a=>{ST.links[a.id]={urlVer:a.urlVer,urlMini:a.urlMini,url:a.url}});ST.linksAt=Date.now();
+  ST.musicaPub=mus.map(a=>({url:a.urlVer,nombre:a.nombre}));
+  ST.p={id:'pub',pub:true,titulo:d.titulo,config:pub.config||{}};ST.unico=true;ST.perfil={nombre:''};ST.favs=new Set();
+  document.body.className='';document.body.removeAttribute('style');
+  await vistaGaleria();
 }
 function gBajaUna(a){const l=ST.links[a.id];if(!l||!l.url)return;const x=document.createElement('a');x.href=l.url;x.rel='noopener';document.body.append(x);x.click();x.remove()}
 function gVisorPublico(i){

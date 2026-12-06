@@ -5861,7 +5861,7 @@ function enEditor(pid){
         [['privada','Privada','Correo y contraseña'],['publica','Pública','Un enlace para todos']].forEach(([k,n,d])=>accSeg.append(el('button',{type:'button',title:d,'aria-pressed':String(cur.acceso===k),onclick:()=>{cur.acceso=k;if(k==='publica'&&!cur.token_publico)cur.token_publico=enTokenPub();pinAcc()}},n)));
         accInfo.textContent='';
         if(cur.acceso==='publica'){
-          accInfo.append(el('small',{class:'muted'},'Pública: cualquiera con el enlace ve y descarga las fotos habilitadas, sin correo ni contraseña, sin carrito, listas, favoritas ni música. Pensada para grupos grandes.'));
+          accInfo.append(el('small',{class:'muted'},'Pública: cualquiera con el enlace ve la misma galería (portada, estilo, colores y música) y descarga las fotos, sin correo ni contraseña. Sin impresiones, listas, favoritas, reseña ni código. Pensada para grupos grandes.'));
           if(guardadoPub&&cur.token_publico===p.config.token_publico){const u=enUrlPub(p);
             accInfo.append(el('label',{class:'dfl'},'Enlace público',el('input',{value:u,readonly:'',onclick:e=>e.target.select()})),
               el('div',{style:'display:flex;gap:8px;flex-wrap:wrap'},enBtn('Copiar enlace','send',()=>copyTxt(u),'btn-gold'),enBtn('Abrir','eye',()=>window.open(u,'_blank','noopener')),

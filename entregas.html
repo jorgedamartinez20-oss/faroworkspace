@@ -367,6 +367,7 @@ const estPill=e=>{const x=ESTADOS[e]||['',''];return '<span class="est '+x[1]+'"
 
 /* ---------- enlaces temporales de los archivos ---------- */
 async function enlaces(ids){
+  if(G.pub)return;
   if(Date.now()-ST.linksAt>90*60000){ST.links={};ST.linksAt=Date.now()}
   const falta=ids.filter(i=>!ST.links[i]),lotes=[];
   for(let i=0;i<falta.length;i+=80)lotes.push(falta.slice(i,i+80));
@@ -612,7 +613,7 @@ function previaBoot(){
 })();
 </script>
 <script src="portada.js?v=20261031b"></script>
-<script src="galeria.js?v=20261031t"></script>
+<script src="galeria.js?v=20261205a"></script>
 <script>
 /* onda al hacer click en botones, tarjetas y filas */
 (function(){
