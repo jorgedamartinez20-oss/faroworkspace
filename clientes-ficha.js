@@ -478,6 +478,7 @@ function seccionEntregas(c,pintar,D){
     const box=el('div',{class:'fc-et ok'},el('div',{class:'fc-eth'},icoEl('image'),el('b',{},x.nombre),el('span',{class:'fc-dot ok'},(EN_TIPOS[x.tipo]||[x.tipo])[0]),el('small',{},'Usuario '+x.usuario+(x.activo?'':' · desactivado'))));
     ps.forEach(p=>box.append(el('div',{class:'fc-it'},el('span',{},el('b',{style:'font-weight:600'},p.titulo),el('small',{style:'display:block;opacity:.75'},(EN.arch||[]).filter(a=>a.proyecto_id===p.id).length+' archivos'+(p.visible?'':' · oculto'))),
       el('button',{class:'btn btn-gold btn-sm',type:'button',onclick:()=>{D.cerrar();enEditor(p.id)}},'Abrir galería'))));
+    if(ps.length)box.append(enStatsCaja(ps.map(p=>p.id),'Estadísticas · entradas, visitas, descargas, compartidas, likes y reseñas'));
     if(!ps.length)box.append(el('p',{class:'muted',style:'margin:8px 0 0'},'Esta cuenta aún no tiene proyectos.'));
     box.append(el('div',{class:'fc-acts'},
       el('button',{class:'btn btn-ghost btn-sm',type:'button',onclick:async()=>{await sincronizarDatos(c,x,false);pintar();refrescaLista()}},'Traer datos de la entrega'),

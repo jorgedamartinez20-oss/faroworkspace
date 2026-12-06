@@ -890,7 +890,7 @@ summary{transition:color .18s}
 <script src="seleccion-admin.js?v=20261205e"></script>
 <script src="recursos-docentes.js?v=20261026a"></script>
 <script src="musicpro.js?v=20261117c"></script>
-<script src="clientes-ficha.js?v=20261205c"></script>
+<script src="clientes-ficha.js?v=20261205d"></script>
 <script src="producciones-doc.js?v=20261101a"></script>
 <script src="producciones.js?v=20261126a"></script>
 <script src="produccion-cliente.js?v=20261101b"></script>
@@ -927,6 +927,7 @@ const IC={
  mail:'<rect x="2" y="4" width="20" height="16" rx="2.5"/><path d="m22 7-8.97 5.7a2 2 0 0 1-2.06 0L2 7"/>',
  upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/>',
  download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/>',
+ heart:'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/>',
  link:'<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
  trash:'<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
  refresh:'<path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/>',
@@ -5786,6 +5787,32 @@ async function enSubirArchivos(p,files,estado){
   const cola=[...lista];const obreros=Array.from({length:Math.min(2,cola.length)},async()=>{while(cola.length)await un(cola.shift())});
   await Promise.all(obreros);
 }
+/* ---------- Estadísticas de galerías: entradas, visitas, descargas, compartidas, likes y reseñas (sin registro de quien mira) ---------- */
+const EN_STAT_DEF=[['entradas','login','Entradas','Veces que abrieron la galería'],['visitas','eye','Visitas','Personas distintas (por dispositivo)'],['descargas','dl','Descargas','Fotos descargadas'],['compartidas','link','Compartidas','Historias y enlaces compartidos'],['likes','heart','Likes','Corazones en las fotos'],['resenas','star','Reseñas','Reseñas dejadas']];
+async function enStatsCargar(ids){
+  ids=(ids||[]).filter(Boolean);if(!ids.length)return null;
+  const r=await api('/rest/v1/rpc/en_stats',{method:'POST',body:{p_proyectos:ids}});
+  if(!r.ok)throw new Error(await errText(r));return r.json();
+}
+function enStatsSuma(d,ids){const t={entradas:0,visitas:0,descargas:0,compartidas:0,likes:0,resenas:0,ultima:null,top:[]};
+  ids.forEach(id=>{const x=d&&d[id];if(!x)return;['entradas','visitas','descargas','compartidas','likes','resenas'].forEach(k=>t[k]+=+x[k]||0);if(x.ultima&&(!t.ultima||x.ultima>t.ultima))t.ultima=x.ultima;t.top=t.top.concat(x.top||[])});
+  t.top.sort((a,b)=>b.n-a.n);t.top=t.top.slice(0,5);return t}
+/* caja lista para pegar en cualquier pantalla; se llena sola al cargar */
+function enStatsCaja(ids,titulo){
+  const box=el('div',{class:'fc-sec',style:'display:grid;gap:10px'});
+  const grid=el('div',{style:'display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px'});
+  const pie=el('small',{class:'muted'},'Cargando estadísticas…');
+  box.append(el('h4',{},titulo||'Estadísticas de la galería'),grid,pie);
+  const pinta=(t)=>{grid.textContent='';
+    EN_STAT_DEF.forEach(([k,i,n,d])=>grid.append(el('div',{title:d,style:'background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:2px;text-align:center'},
+      el('span',{style:'color:var(--oro)'},icoEl(i)),el('b',{style:'font-size:1.45rem;line-height:1.1'},String(t?t[k]:'—')),el('small',{class:'muted'},n))));
+    pie.textContent=t?(t.ultima?'Última actividad: '+new Date(t.ultima).toLocaleString('es-GT',{dateStyle:'medium',timeStyle:'short'}):'Todavía nadie ha entrado.')+' · Las visitas cuentan dispositivos, no personas.':''};
+  pinta(null);
+  enStatsCargar(ids).then(d=>{const t=enStatsSuma(d,ids);pinta(t);
+    if(t.top&&t.top.length){const top=el('div',{style:'display:flex;gap:8px;flex-wrap:wrap;align-items:center'},el('small',{class:'muted'},'Fotos con más likes:'));
+      t.top.forEach(x=>{const a=(EN.arch||[]).find(z=>z.id===x.id);top.append(el('span',{style:'font-size:.82rem;border:1px solid var(--line);border-radius:99px;padding:3px 10px'},(a?a.nombre:'Foto')+' · '+x.n))});box.append(top)}
+  }).catch(e=>{pie.textContent=/permiso|42501/.test(e.message)?'No tienes permiso para ver estadísticas.':'Aún no están activadas las estadísticas: falta correr sql/galeria-estadisticas.sql en Supabase.'});
+  return box}
 function enEditor(pid){
   const p0=EN.proy.find(x=>x.id===pid);if(!p0)return;
   const c=enCuenta(p0.cuenta_id),gal=c.tipo==='galeria';
@@ -5833,6 +5860,7 @@ function enEditor(pid){
           :{titulo:val('ep-t').trim()||p.titulo,descripcion:val('ep-d').trim()||null,rondas_max:val('ep-r')?Math.max(1,+val('ep-r')):null,estado:val('ep-e'),visible:val('ep-e')!=='borrador'?true:false};
         if(await enPatch('en_proyectos','proy',pid,b)){toast('Guardado');enBadge();renderEn();pintar()}},'btn-gold'));
     izq.append(datos);
+    if(gal)izq.append(enStatsCaja([p.id]));
     /* --- diseño de galería --- */
     if(gal){
       const cfg=Object.assign({paleta:'marfil',fuente:'faro',vista:'editorial',foco:{x:50,y:50},meta:true},p.config||{});
