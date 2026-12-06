@@ -598,6 +598,7 @@ function gAbrirVisor(i){
     const gbh=$('#glbh',lb);if(gbh)gbh.onclick=()=>gAbrirGuardar(a);$('#glbd',lb).onclick=()=>gAbrirDescarga('una',a);
     const bi=$('#glbi',lb);if(bi)bi.onclick=()=>gAbrirHistoria(a);
     G.lbId=a.id;gContadores();const bp=$('#glbp',lb);if(bp)bp.onclick=()=>{gAgregaCarro(a.id);gToastAcc('Agregada a tus impresiones','Quitar',()=>gQuitaCarro(a.id))};
+    if(img)setTimeout(()=>{if(document.body.contains(lb)&&v[k]===a)gHistPrep(a)},700);
     const ni=v[(k+1)%v.length],nl=gLink(ni.id);if(nl.urlVer&&ni.tipo==='imagen'){const pre=new Image();pre.src=nl.urlVer}};
   const ir=d=>{k=(k+d+v.length)%v.length;pinta()};
   const cierra=()=>{removeEventListener('keydown',tecla);gSale(lb,()=>{lb.remove();if(!document.querySelector('.gm,.gdr,.gt'))document.body.style.overflow=''})};
@@ -825,16 +826,35 @@ async function gHistoriaArchivo(a){
   const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));
   return{canvas:c,file:new File([blob],'historia-faro.jpg',{type:'image/jpeg'})};
 }
+/* la imagen de historia se deja lista de antemano (al ver la foto en grande), para que el botón de Instagram abra al instante */
+function gHistPrep(a){
+  if(!a||a.tipo!=='imagen')return null;
+  G.hist=G.hist||{};G.histOrd=G.histOrd||[];
+  if(!G.hist[a.id]){
+    const o={H:null};G.hist[a.id]=o;G.histOrd.push(a.id);
+    while(G.histOrd.length>4){delete G.hist[G.histOrd.shift()]}
+    o.p=gHistoriaArchivo(a).then(h=>{o.H=h;return h}).catch(()=>{if(G.hist[a.id]===o)delete G.hist[a.id];return null});
+  }
+  return G.hist[a.id];
+}
 async function gAbrirHistoria(a){
   if(!a||a.tipo!=='imagen')return;
+  /* ya lista: se abre directo la hoja de compartir (ahí está Instagram → Historias), sin pasos de más */
+  const lista=G.hist&&G.hist[a.id]&&G.hist[a.id].H;
+  if(lista&&navigator.canShare&&navigator.canShare({files:[lista.file]})){
+    try{await navigator.share({files:[lista.file]});return}catch(e){if(e&&e.name==='AbortError')return}
+  }
   const m=gModal('<div class="top"></div><div class="bd"><div class="eti">COMPARTIR</div><h2>A tu historia</h2><div class="hist" id="ghc"></div><p style="margin:0;font-size:.88rem">Formato vertical 9:16 con la firma de Faro.</p>'
     +'<div class="acts" style="flex-direction:column;align-items:stretch"><button class="btn2 b" id="gha" disabled>'+ic('ig')+' Abrir Instagram</button><button class="btn2" id="ghs" disabled>Solo guardar en fotos</button></div>'
     +'<p style="margin:0;font-size:.82rem">Instagram no deja publicar de forma automática: tú siempre revisas y confirmas la historia.</p></div>'+gX);
-  let H;try{H=await gHistoriaArchivo(a)}catch(e){toast('No se pudo preparar la imagen');m.cierra();return}
+  const o=gHistPrep(a);let H=o&&(o.H||await o.p);
+  if(!H){toast('No se pudo preparar la imagen');m.cierra();return}
   $('#ghc',m).append(H.canvas);$('#gha',m).disabled=false;$('#ghs',m).disabled=false;
   const compartir=async()=>{
     if(navigator.canShare&&navigator.canShare({files:[H.file]})){try{await navigator.share({files:[H.file]});return true}catch(e){if(e&&e.name==='AbortError')return true}}
     return false};
+  /* si el teléfono aún lo permite, se abre solo; si no, queda el botón */
+  if(navigator.canShare&&navigator.canShare({files:[H.file]})){try{await navigator.share({files:[H.file]});m.cierra();return}catch(e){if(e&&e.name==='AbortError'){m.cierra();return}}}
   $('#gha',m).onclick=async()=>{
     if(await compartir())return;
     gBajaBlob(H.file,H.file.name);toast('Imagen guardada. Abriendo Instagram…');setTimeout(()=>{location.href='instagram://story-camera'},900);
