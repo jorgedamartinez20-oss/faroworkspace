@@ -5290,10 +5290,19 @@ async function enCrearCuenta(d,D){
   try{
     const email=enAuthEmail(d.usuario);
     const r=await fetch(SB.url+'/auth/v1/signup',{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify({email,password:d.clave})});
-    const j=await r.json().catch(()=>({}));
-    if(!r.ok){const t=j.msg||j.error_description||j.message||'';throw new Error(/already|registered|exists/i.test(t)?'Ese usuario ya existe. Elige otro nombre de usuario.':(t||'No se pudo crear el acceso ('+r.status+')'))}
-    const uid=(j.user&&j.user.id)||j.id;if(!uid)throw new Error('Supabase no devolvió el usuario. Revisa Authentication > Providers > Email.');
-    if(!j.access_token)alert('Se creó el usuario, pero Supabase pide confirmar el correo y esa persona NO podrá entrar.\n\nEn Supabase: Authentication > Sign In / Providers > Email > desactiva "Confirm email". Luego crea el acceso otra vez.');
+    let j=await r.json().catch(()=>({})),uid=null,reuso=false;
+    if(!r.ok){const t=j.msg||j.error_description||j.message||'';
+      if(!/already|registered|exists/i.test(t))throw new Error(t||'No se pudo crear el acceso ('+r.status+')');
+      /* ese usuario ya está en el sistema: si quedó a medias (sin cuenta de Entregas) se retoma con la misma contraseña */
+      const r2=await fetch(SB.url+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify({email,password:d.clave})});
+      const j2=await r2.json().catch(()=>({}));
+      if(!r2.ok||!j2.user)throw new Error('Ese correo ya tiene un acceso creado con otra contraseña. Si es de este cliente y quedó a medias, avisa para limpiarlo; si no, usa otro correo.');
+      uid=j2.user.id;reuso=true;
+      if(EN.cuentas.some(c=>c.user_id===uid)||EN.cuentas.some(c=>String(c.usuario||'').toLowerCase()===d.usuario))throw new Error('Ese correo ya es una cuenta de Entregas. Búscala en Entregas o en la ficha del cliente, o usa otro correo.');
+    }else{
+      uid=(j.user&&j.user.id)||j.id;if(!uid)throw new Error('Supabase no devolvió el usuario. Revisa Authentication > Providers > Email.');
+      if(!j.access_token)alert('Se creó el usuario, pero Supabase pide confirmar el correo y esa persona NO podrá entrar.\n\nEn Supabase: Authentication > Sign In / Providers > Email > desactiva "Confirm email". Luego crea el acceso otra vez.');
+    }
     let slugc=matSlug(d.nombre)||'cliente';const usados=new Set(EN.cuentas.filter(c=>c.tipo===d.tipo).map(c=>c.slug));let sl=slugc,i=2;while(usados.has(sl))sl=slugc+'-'+(i++);
     const body={user_id:uid,tipo:d.tipo,nombre:d.nombre,slug:sl,usuario:d.usuario,email_auth:email,whatsapp:d.whatsapp||null};
     if(d.cliente){body.cliente_id=d.cliente.id;if(d.cliente.correo)body.contacto=d.cliente.correo}
@@ -5303,7 +5312,7 @@ async function enCrearCuenta(d,D){
     const c=(await x.json())[0]||body;EN.cuentas.unshift(c);
     vaultSet(uid,{usuario:d.usuario,clave:d.clave,email,rol:'entregas',nombre:d.nombre,fecha:new Date().toISOString()});
     renderEn();try{if(AC.sel&&AC.sel.cl)renderGrp('cl')}catch(e){}enCredenciales(c,d.usuario,d.clave,D);
-  }catch(e){toast(e.message||'No se pudo crear')}
+  }catch(e){toast(e.message||'No se pudo crear');try{alert('No se pudo crear el acceso:\n\n'+(e.message||'error desconocido'))}catch(x){}}
 }
 function enCredenciales(c,usuario,clave,D){
   D=D||enDrawer('Acceso de '+c.nombre);D.titulo('Acceso de '+c.nombre);D.body.textContent='';
