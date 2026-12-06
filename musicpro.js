@@ -205,6 +205,12 @@
       await send('PATCH', 'mp_cortes?fecha=eq.' + f, { billetes: b }); ctx.toast('Conteo guardado'); delete S.draft[f]; await cargar(true, true);
     } catch (e) { ctx.toast(e.message); }
   }
+  /* guardado automático del conteo: silencioso (no recarga ni quita el foco), una a la vez para no pisarse */
+  async function guardarBilletesAuto(f, b) {
+    if (!S.D.cortes[f]) await crearSql(f);
+    await send('PATCH', 'mp_cortes?fecha=eq.' + f, { billetes: b }, 'return=minimal');
+    if (S.D.cortes[f]) S.D.cortes[f].billetes = b;
+  }
   function leerForm(f) {
     const pa = f.mixto ? { efectivo: r2(num(f.mx.efectivo)), tarjeta: r2(num(f.mx.tarjeta)), deposito: r2(num(f.mx.deposito)) } : { efectivo: f.metodo === 'efectivo' ? r2(num(f.monto)) : 0, tarjeta: f.metodo === 'tarjeta' ? r2(num(f.monto)) : 0, deposito: f.metodo === 'deposito' ? r2(num(f.monto)) : 0 };
     const an = esAnulada(f);
@@ -721,14 +727,23 @@
       dif.textContent = c === 0 ? 'Cuenta tus billetes y verás aquí cuánto sobra o falta' : d === 0 ? '✓ Cuadra exacto con lo facturado' : d > 0 ? 'SOBRANTE ' + Q(d) + ' · ¿hay una venta en efectivo sin facturar?' : 'FALTANTE ' + Q(-d) + ' · revisa recibos y depósitos/egresos';
       barra.style.width = Math.min(100, t.total > 0 ? c / t.total * 100 : 0) + '%'; barra.className = c === 0 ? '' : d === 0 ? 'mp-bok' : 'mp-bmal';
     };
-    const g = el('div', { class: 'mp-bill' }), on = () => calc(true);
+    const est = el('small', { class: 'mp-auto' }, ''), A = { t: null, cola: Promise.resolve(), sucio: false };
+    const volcar = () => {
+      clearTimeout(A.t); if (!A.sucio) return; A.sucio = false;
+      const o = leer(); est.className = 'mp-auto'; est.textContent = 'Guardando…';
+      A.cola = A.cola.then(() => guardarBilletesAuto(f, o)).then(() => { if (!A.sucio) { est.className = 'mp-auto mp-auto-ok'; est.textContent = '✓ Guardado automáticamente'; } })
+        .catch(e => { A.sucio = true; est.className = 'mp-auto mp-auto-mal'; est.textContent = 'No se pudo guardar · reintenta o pulsa «Guardar conteo»'; ctx.toast(e.message); });
+    };
+    const g = el('div', { class: 'mp-bill' }), on = () => { calc(true); A.sucio = true; est.className = 'mp-auto'; est.textContent = 'Escribiendo…'; clearTimeout(A.t); A.t = setTimeout(volcar, 700); };
+    g.addEventListener('focusout', volcar);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) volcar(); });
     DEN.forEach(d => { ins[d] = el('input', { type: 'number', min: '0', inputmode: 'numeric', value: b[d] || '', placeholder: '0', oninput: on, 'aria-label': 'Billetes de ' + d }); subs[d] = el('small', { class: 'mp-sub2' }); g.append(el('label', {}, el('span', { class: 'mp-den' }, 'Q' + d), ins[d], subs[d])); });
     ins.mon = el('input', { inputmode: 'decimal', 'data-num': '1', value: b.mon || '', placeholder: '0.00', oninput: on }); ins.extra = el('input', { inputmode: 'decimal', 'data-num': '1', value: b.extra || '', placeholder: '0.00', oninput: on });
     g.append(el('label', {}, el('span', { class: 'mp-den' }, 'Monedas Q'), ins.mon), el('label', {}, el('span', { class: 'mp-den' }, 'Extra Q'), ins.extra));
     const deb = el('p', { class: 'muted mp-deb' }, 'Debe haber: ingreso ' + Q(t.saldo) + ' + efectivo vendido ' + Q(t.ef) + ' − depósitos/egresos ' + Q(t.eg) + ' = ', el('b', {}, Q(t.total)));
     const c = el('div', { class: 'card mp-conteo' }, el('h3', {}, ico('cash'), ' Conteo de billetes · ' + mayus(DIA[p.dow]) + ' ' + p.d), g,
       el('div', { class: 'mp-sumas' }, el('span', {}, 'Contado ', tot), el('span', {}, 'En sistema ', el('b', {}, Q(t.total)))), el('div', { class: 'mp-barra' }, barra), dif, deb,
-      el('div', { class: 'mp-acts' }, btn('Guardar conteo', 'check', () => guardarBilletes(f, leer()), 'btn-gold')));
+      el('div', { class: 'mp-acts' }, btn('Guardar conteo', 'check', () => { A.sucio = false; clearTimeout(A.t); guardarBilletes(f, leer()); }, 'btn-gold'), est));
     calc(false); return c;
   }
 
@@ -1263,6 +1278,7 @@
 .mp-bill{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}.mp-bill label{display:grid;gap:4px}.mp-den{font-weight:700;color:var(--oro-t)}.mp-sub2{color:var(--muted);min-height:1.1em}
 .mp-sumas{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;font-size:1.05rem}.mp-tb{font-size:1.3rem}
 .mp-barra{height:12px;border-radius:99px;background:var(--line);overflow:hidden;margin:8px 0}.mp-barra i{display:block;height:100%;width:0;background:#588CDC;transition:width .25s}.mp-barra i.mp-bok{background:#5E9E6B}.mp-barra i.mp-bsob{background:#E2BE46}
+.mp-auto{align-self:center;color:var(--muted);font-size:.92rem}.mp-auto-ok{color:#3E7F4D;font-weight:700}.mp-auto-mal{color:#B23A4A;font-weight:700}
 .mp-dif{padding:10px 14px;border-radius:12px;font-weight:700;font-size:1.05rem;text-align:center;border:1px solid var(--line)}.mp-d0{background:var(--soft);color:var(--muted);font-weight:400}.mp-d1{background:rgba(94,158,107,.25);border-color:#5E9E6B}.mp-d2{background:rgba(226,190,70,.25);border-color:#E2BE46}.mp-d3{background:rgba(217,90,106,.22);border-color:#D95A6A}
 .mp-guia{margin-bottom:14px}.mp-pasos{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
 .mp-pasos div{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--soft);border:1px solid var(--line)}.mp-pasos b,.mp-bn{flex:none;width:28px;height:28px;border-radius:50%;background:var(--oro);color:#252528;display:inline-grid;place-items:center;font-size:.95rem}
