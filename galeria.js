@@ -498,6 +498,15 @@ function gTile(a,i,cap){
     +(vid?'':'<button class="gi" data-a="ig" data-id="'+a.id+'" aria-label="A mi historia de Instagram">'+ic('ig')+'</button>')
     +'<button data-a="dl" data-id="'+a.id+'" aria-label="Descargar">'+ic('dl')+'</button></div></div>'+(cap||'');
 }
+/* la miniatura mide 900 px: si la foto se ve más grande que eso (pantalla retina o foto a lo ancho), se cambia por la copia grande al entrar en pantalla */
+function gNitida(im){
+  const t=im.closest('.gph');if(!t||im.dataset.n)return;
+  const a=ST.arch.find(x=>x.id===(t.querySelector('[data-id]')||{dataset:{}}).dataset.id),l=a&&gLink(a.id);
+  if(!l||!l.urlVer||!l.urlMini||l.urlVer===l.urlMini)return;
+  const sube=()=>{const w=im.clientWidth*(window.devicePixelRatio||1);if(w<=860||im.dataset.n)return;im.dataset.n='1';
+    const g2=new Image();g2.onload=()=>{im.src=l.urlVer};g2.src=l.urlVer};
+  if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();sube()}},{rootMargin:'200px'});io.observe(im)}else sube();
+}
 /* fotos casi cuadradas: en cuadrícula se recortan un poco distinto para que no quede una rejilla perfecta (solo al mostrarlas; al abrirlas se ven completas) */
 const GAR=['1/1','4/5','5/4','5/6','1/1','6/5','4/5','1/1','5/4'];
 /* en el teléfono (2 columnas) todas las fotos cambian de tamaño en ritmo de tres: nunca queda una rejilla igual */
@@ -541,7 +550,7 @@ function gPintaMuro(){
   }else{
     cu.innerHTML='<div class="gcol">'+v.map((a,i)=>gTile(a,i)).join('')+'</div>';
   }
-  gContadores();cu.querySelectorAll('img').forEach(im=>{const ok=()=>{im.classList.add('ok');gVaria(im);gArFija(im.closest('figure'),im.naturalWidth,im.naturalHeight)};im.complete?ok():im.onload=ok;im.onerror=()=>im.classList.add('ok')});
+  gContadores();cu.querySelectorAll('img').forEach(im=>{const ok=()=>{im.classList.add('ok');gVaria(im);gArFija(im.closest('figure'),im.naturalWidth,im.naturalHeight);gNitida(im)};im.complete?ok():im.onload=ok;im.onerror=()=>im.classList.add('ok')});
   cu.querySelectorAll('.gph').forEach(t=>{
     t.querySelector('.ver').onclick=()=>gAbrirVisor(+t.dataset.i);
     t.querySelectorAll('.acts button').forEach(b=>b.onclick=e=>{e.stopPropagation();const a=ST.arch.find(x=>x.id===b.dataset.id);
@@ -681,12 +690,40 @@ function gAbrirListas(){
 let gJSZip=null;
 const gCargaZip=()=>gJSZip||(gJSZip=new Promise((ok,mal)=>{if(window.JSZip)return ok(window.JSZip);const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';s.onload=()=>ok(window.JSZip);s.onerror=()=>{gJSZip=null;mal(new Error('zip'))};document.head.append(s)}));
 const gBajaBlob=(blob,nombre)=>{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=nombre;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)};
+/* reduce la foto al lado pedido. Si el teléfono no puede abrir una foto muy grande con un método, prueba con otro; si ninguno puede,
+   entrega la foto tal cual (mejor una foto grande que ninguna). */
 async function gReescala(blob,lado){
-  const bm=await createImageBitmap(blob),k=Math.min(1,lado/Math.max(bm.width,bm.height));
-  if(k>=1){bm.close&&bm.close();return blob}
-  const c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);
-  c.getContext('2d').drawImage(bm,0,0,c.width,c.height);bm.close&&bm.close();
-  return await new Promise(r=>c.toBlob(r,'image/jpeg',.92));
+  const dibuja=async(src,w0,h0)=>{
+    const k=Math.min(1,lado/Math.max(w0,h0));if(k>=1)return blob;
+    const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w0*k));c.height=Math.max(1,Math.round(h0*k));
+    const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(src,0,0,c.width,c.height);
+    const out=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));return out||blob};
+  try{const bm=await createImageBitmap(blob);try{return await dibuja(bm,bm.width,bm.height)}finally{bm.close&&bm.close()}}catch(e){}
+  try{
+    const u=URL.createObjectURL(blob);
+    try{const im=new Image();im.decoding='async';await new Promise((ok,no)=>{im.onload=ok;im.onerror=()=>no(new Error('img'));im.src=u});
+      return await dibuja(im,im.naturalWidth,im.naturalHeight)}
+    finally{setTimeout(()=>URL.revokeObjectURL(u),3000)}
+  }catch(e){}
+  return blob;
+}
+/* los enlaces temporales duran unas horas: si la página lleva abierta mucho rato, se piden de nuevo */
+async function gRefrescaEnlaces(){
+  try{
+    if(G.pub){
+      const r=await fetch(FILES+'/api/lista/enlaces',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:G.pubToken})});
+      if(!r.ok)return;const d=await r.json();
+      (d.archivos||[]).filter(a=>!(a.meta&&a.meta.musica)).forEach(a=>{ST.links[a.id]={urlVer:a.urlVer,urlMini:a.urlMini,url:a.url}});ST.linksAt=Date.now();
+    }else{ST.links={};ST.linksAt=0;await enlaces(ST.arch.map(a=>a.id))}
+  }catch(e){}
+}
+/* trae el archivo; si el enlace venció o falló, pide enlaces nuevos y lo intenta otra vez */
+async function gTraer(a,lado){
+  for(let i=0;i<3;i++){
+    try{const r=await fetch(gFuente(gLink(a.id),lado));if(r.ok){const b=await r.blob();if(b&&b.size>0)return b}}catch(e){}
+    if(i===0)await gRefrescaEnlaces();else await new Promise(ok=>setTimeout(ok,700));
+  }
+  throw new Error('No se pudo traer '+a.nombre);
 }
 const gNombreBase=n=>String(n||'foto').replace(/\.[^.]+$/,'');
 /* lee solo los primeros bytes de un archivo (Range desde el byte 1: el servidor no lo cuenta como descarga) */
@@ -749,20 +786,21 @@ async function gAbrirDescarga(modo,una){
     const ids=S.modo==='una'?[ref]:S.modo==='lista'?imgs.filter(a=>(G.listas.find(l=>l.id===S.lista)||{ids:new Set()}).ids.has(a.id)):imgs;
     if(!ids.length){toast('No hay fotos para descargar');return}
     const bt=$('#gdo',m);bt.disabled=true;const pr=$('#gdp',m);pr.hidden=false;
+    if(Date.now()-(ST.linksAt||0)>75*60000)await gRefrescaEnlaces();
     const avance=(h,t,tx)=>{$('#gdb',m).style.width=Math.round(h/t*100)+'%';$('#gdq',m).textContent=tx||('Preparando '+h+' de '+t+'…')};
     try{
       const lado=tams[S.tam].lado;
       if(S.modo==='una'){
         const l=gLink(ref.id);
-        if(!lado){if(!l.url){toast('No se pudo preparar la descarga');bt.disabled=false;return}const a=document.createElement('a');a.href=l.url;a.rel='noopener';document.body.append(a);a.click();a.remove();m.cierra();return}
-        avance(0,1,'Preparando tu foto…');const b=await (await fetch(gFuente(l,lado))).blob();const out=await gReescala(b,lado);gBajaBlob(out,gNombreBase(ref.nombre)+'-'+S.tam+'.jpg');m.cierra();return;
+        if(!lado){if(!l.url){toast('No se pudo preparar la descarga');bt.disabled=false;pr.hidden=true;return}const a=document.createElement('a');a.href=l.url;a.rel='noopener';document.body.append(a);a.click();a.remove();m.cierra();return}
+        avance(0,1,'Preparando tu foto…');const b=await gTraer(ref,lado);const out=await gReescala(b,lado);gBajaBlob(out,gNombreBase(ref.nombre)+'-'+S.tam+'.jpg');m.cierra();return;
       }
-      const Z=await gCargaZip();const PARTE=40,partes=Math.ceil(ids.length/PARTE);let hechas=0;
+      const Z=await gCargaZip();const PARTE=40,partes=Math.ceil(ids.length/PARTE);let hechas=0,fallas=0;
       for(let p=0;p<partes;p++){
         const zip=new Z(),lote=ids.slice(p*PARTE,(p+1)*PARTE),cola=[...lote.entries()];
         const obr=Array.from({length:3},async()=>{while(cola.length){const[i,a]=cola.shift();const l=gLink(a.id);
-          try{const r=await fetch(gFuente(l,lado));let b=await r.blob();if(lado&&a.tipo==='imagen')b=await gReescala(b,lado);
-            const ext=lado&&a.tipo==='imagen'?'jpg':((a.nombre.match(/\.[a-z0-9]+$/i)||['.jpg'])[0]);zip.file(String(p*PARTE+i+1).padStart(3,'0')+'-'+gNombreBase(a.nombre)+ext,b)}catch(e){}
+          try{let b=await gTraer(a,lado);if(lado&&a.tipo==='imagen')b=await gReescala(b,lado);
+            const ext=lado&&a.tipo==='imagen'?'jpg':((a.nombre.match(/\.[a-z0-9]+$/i)||['.jpg'])[0]);zip.file(String(p*PARTE+i+1).padStart(3,'0')+'-'+gNombreBase(a.nombre)+ext,b)}catch(e){fallas++}
           hechas++;avance(hechas,ids.length)}});
         await Promise.all(obr);
         avance(hechas,ids.length,'Armando el archivo ZIP'+(partes>1?' (parte '+(p+1)+' de '+partes+')':'')+'…');
@@ -770,7 +808,7 @@ async function gAbrirDescarga(modo,una){
         gBajaBlob(blob,'Faro-Studios-'+gNombreBase(ST.p.titulo).replace(/\s+/g,'-')+'-'+S.tam+(partes>1?'-parte'+(p+1):'')+'.zip');
         await new Promise(r=>setTimeout(r,600));
       }
-      toast('Listo. Revisa tus descargas');m.cierra();
+      toast(fallas?'Listo, pero '+fallas+(fallas===1?' foto no se pudo incluir':' fotos no se pudieron incluir')+'. Descárgala'+(fallas===1?'':'s')+' una por una.':'Listo. Revisa tus descargas');m.cierra();
     }catch(e){toast('No se pudo preparar la descarga. Intenta con menos fotos o una por una.');bt.disabled=false;pr.hidden=true}
   };
 }
