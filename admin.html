@@ -5802,6 +5802,7 @@ function enEditor(pid){
     const top=el('div',{style:'display:flex;gap:8px;align-items:center;flex-wrap:wrap'},el('span',{class:'tag'},EN_TIPOS[c.tipo][0]+' · '+c.nombre));
     if(gal){
       top.append(el('span',{class:'tag '+(p.visible?'confirmada':'')},p.visible?'Publicada':'Oculta'));
+      top.append(el('span',{class:'tag'},p.config&&p.config.acceso==='publica'?'Pública · enlace':'Privada · con contraseña'));
       top.append(enBtn('Vista previa','image',()=>{pv.alternar();pintar()},pv.abierta()?'btn-gold':'btn-ghost'));
       if(!p.visible)top.append(enBtn('Publicar galería','send',async()=>{if(!A.some(a=>a.habilitado)){toast('Sube y habilita al menos una foto');return}if(await enPatch('en_proyectos','proy',pid,{visible:true,estado:'entregado'})){renderEn();pintar();enAvisoPrompt(c,EN.proy.find(x=>x.id===pid),'galeria')}},'btn-gold'));
       else top.append(enBtn('Avisar de nuevo','send',()=>enAvisoPrompt(c,p,'galeria')),enBtn('Ocultar','lock',async()=>{if(await enPatch('en_proyectos','proy',pid,{visible:false})){renderEn();pintar()}}));
@@ -5832,23 +5833,6 @@ function enEditor(pid){
           :{titulo:val('ep-t').trim()||p.titulo,descripcion:val('ep-d').trim()||null,rondas_max:val('ep-r')?Math.max(1,+val('ep-r')):null,estado:val('ep-e'),visible:val('ep-e')!=='borrador'?true:false};
         if(await enPatch('en_proyectos','proy',pid,b)){toast('Guardado');enBadge();renderEn();pintar()}},'btn-gold'));
     izq.append(datos);
-    /* --- acceso: privada (correo y contraseña) o pública (un enlace para todos) --- */
-    if(gal){
-      const pub=!!(p.config&&p.config.acceso==='publica'&&p.config.token_publico);
-      const cambia=async b=>{if(await enPatch('en_proyectos','proy',pid,{config:{...(p.config||{}),...b}})){toast('Guardado');pintar()}};
-      const acc=sec('Acceso a la galería',
-        el('div',{style:'display:flex;gap:8px;flex-wrap:wrap'},
-          enBtn('Privada','lock',()=>{if(pub&&!confirm('¿Pasar a privada? El enlace público deja de funcionar.'))return;if(pub)cambia({acceso:'privada'})},pub?'btn-ghost':'btn-gold'),
-          enBtn('Pública','image',()=>{if(!pub)cambia({acceso:'publica',token_publico:(p.config&&p.config.token_publico)||enTokenPub()})},pub?'btn-gold':'btn-ghost')),
-        el('small',{class:'muted'},pub?'Pública: cualquiera con el enlace ve y descarga las fotos habilitadas. Sin correo ni contraseña, sin carrito, listas ni favoritas. Debe estar publicada.':'Privada: el cliente entra a Entregas con su correo y contraseña (favoritas, listas, descargas, música, reseña).'));
-      if(pub){
-        const u=enUrlPub(p),inp=el('input',{value:u,readonly:'',onclick:e=>e.target.select()});
-        acc.append(el('label',{class:'dfl'},'Enlace público',inp),
-          el('div',{style:'display:flex;gap:8px;flex-wrap:wrap'},enBtn('Copiar enlace','send',()=>copyTxt(u),'btn-gold'),
-            enBtn('Abrir','eye',()=>window.open(u,'_blank','noopener')),
-            enBtn('Generar enlace nuevo','lock',()=>{if(confirm('El enlace anterior dejará de funcionar. ¿Generar uno nuevo?'))cambia({token_publico:enTokenPub()})})));
-        if(!p.visible)acc.append(el('small',{class:'muted'},'Todavía está oculta: usa «Publicar galería» para que el enlace funcione.'))}
-      izq.append(acc)}
     /* --- diseño de galería --- */
     if(gal){
       const cfg=Object.assign({paleta:'marfil',fuente:'faro',vista:'editorial',foco:{x:50,y:50},meta:true},p.config||{});
@@ -5869,10 +5853,27 @@ function enEditor(pid){
       const musIni=(Array.isArray(cfg.musicas)?cfg.musicas:cfg.musica?[cfg.musica]:[]);
       musSels.forEach((x,n)=>{if(musIni[n])x.append(el('option',{value:musIni[n]},musIni[n].split('/').pop()));x.value=musIni[n]||''});
       fjson('/api/lista?bucket=privado&prefix='+encodeURIComponent('faro-studios/musica-galerias/')).then(r=>{const aud=(r.archivos||[]).filter(o=>MAT_VER.aud.test(o.key));musSels.forEach((x,n)=>{aud.filter(o=>o.key!==musIni[n]).forEach(o=>x.append(el('option',{value:o.key},matLegible(o.key.split('/').pop(),MAT_MUSICA))));x.value=musIni[n]||''})}).catch(()=>{});
+      /* acceso: privada (correo y contraseña) o pública (un enlace para todos); se guarda con «Guardar diseño», antes de publicar */
+      const guardadoPub=p.config&&p.config.acceso==='publica'&&p.config.token_publico;
+      if(cur.acceso!=='publica')cur.acceso='privada';
+      const accSeg=el('div',{class:'seg',role:'group','aria-label':'Tipo de galería'}),accInfo=el('div',{style:'display:grid;gap:8px'});
+      const pinAcc=()=>{accSeg.textContent='';
+        [['privada','Privada','Correo y contraseña'],['publica','Pública','Un enlace para todos']].forEach(([k,n,d])=>accSeg.append(el('button',{type:'button',title:d,'aria-pressed':String(cur.acceso===k),onclick:()=>{cur.acceso=k;if(k==='publica'&&!cur.token_publico)cur.token_publico=enTokenPub();pinAcc()}},n)));
+        accInfo.textContent='';
+        if(cur.acceso==='publica'){
+          accInfo.append(el('small',{class:'muted'},'Pública: cualquiera con el enlace ve y descarga las fotos habilitadas, sin correo ni contraseña, sin carrito, listas, favoritas ni música. Pensada para grupos grandes.'));
+          if(guardadoPub&&cur.token_publico===p.config.token_publico){const u=enUrlPub(p);
+            accInfo.append(el('label',{class:'dfl'},'Enlace público',el('input',{value:u,readonly:'',onclick:e=>e.target.select()})),
+              el('div',{style:'display:flex;gap:8px;flex-wrap:wrap'},enBtn('Copiar enlace','send',()=>copyTxt(u),'btn-gold'),enBtn('Abrir','eye',()=>window.open(u,'_blank','noopener')),
+                enBtn('Generar enlace nuevo','lock',()=>{if(confirm('El enlace anterior dejará de funcionar al guardar. ¿Generar uno nuevo?')){cur.token_publico=enTokenPub();pinAcc()}})));
+          }else accInfo.append(el('small',{style:'color:var(--oro)'},'Pulsa «Guardar diseño» para activar el enlace.'));
+          if(!p.visible)accInfo.append(el('small',{class:'muted'},'Aún está oculta: el enlace funciona cuando publiques la galería.'))
+        }else accInfo.append(el('small',{class:'muted'},'Privada: el cliente entra a Entregas con su correo y contraseña (favoritas, listas, descargas, música y reseña).'))};
+      pinAcc();
       pinVis();pinFu();pinPal();
       const armaCfg=()=>{
         const config={...(p.config||{}),paleta:cur.paleta,fuente:cur.fuente,vista:cur.vista,foco:{x:Math.round(cur.cb.fx*100),y:Math.round(cur.cb.fy*100)},cubierta:{estilo:cur.cb.estilo,fx:+cur.cb.fx.toFixed(4),fy:+cur.cb.fy.toFixed(4),zoom:cur.cb.zoom,ov:cur.cb.ov,tam:cur.cb.tam||100,mov:cur.cb.mov!==false},meta:cur.meta!==false,portada:cur.portada||null,portadasAparte:cur.aparte.filter(id=>EN.arch.some(x=>x.id===id)),titulo:val('eg-t').trim()||null,subtitulo:val('eg-s').trim()||null,fecha:val('eg-f')||null,mensaje:val('eg-m').trim()||null,nombre:val('eg-n').trim().slice(0,60)||null,codigo:val('eg-cod').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12)||null,descuento:val('eg-dsc')?Math.min(90,Math.max(1,Math.round(+val('eg-dsc')||0)))||null:null,musicas:[...new Set(musSels.map(x=>x.value).filter(Boolean))],musica:null};
-        delete config.estilo;delete config.cinta;return config};
+        delete config.estilo;delete config.cinta;config.acceso=cur.acceso==='publica'?'publica':'privada';if(config.acceso==='publica')config.token_publico=cur.token_publico||enTokenPub();return config};
       armaDis=armaCfg;
       const dis=sec('Diseño de la galería',el('p',{class:'muted',style:'margin:0;font-size:.88rem'},'Los colores y las letras los eliges tú aquí; el cliente solo recibe el resultado.'),
         el('div',{},el('span',{class:'lab'},'Vista inicial'),vistas),el('div',{},el('span',{class:'lab'},'Colores · claros, oscuros, suaves y con contraste'),pals),
@@ -5882,6 +5883,7 @@ function enEditor(pid){
         f('eg-m','Mensaje sobre el muro (opcional)','area',cfg.mensaje),
         el('div',{class:'dg2'},f('eg-cod','Código de descuento (pestaña flotante; vacío = sin pestaña)','text',cfg.codigo||enGenCod()),f('eg-dsc','Descuento que da el código (%)','number',cfg.descuento||15)),
         el('div',{style:'display:flex;gap:8px;flex-wrap:wrap'},enBtn('Generar otro código','refresh',()=>{D.body.querySelector('#eg-cod').value=enGenCod()})),
+        el('div',{},el('span',{class:'lab'},'Tipo de galería · antes de publicar'),accSeg,accInfo),
         el('div',{},el('span',{class:'lab'},'Música de la galería (hasta 3 canciones)'),el('p',{class:'muted',style:'margin:0 0 6px;font-size:.85rem'},'Súbelas en Archivos y web → Música de las galerías. Suenan en orden y en bucle; el cliente solo puede silenciarlas.'),el('div',{class:'dg2'},...musSels.map((x,n)=>el('label',{class:'dfl'},'Canción '+(n+1),x)))),
         el('label',{class:'wchk',style:'padding:0'},chkEl(cur.meta!==false,v=>{cur.meta=v}),'Mostrar los datos de cámara debajo de las fotos'),
         el('div',{style:'display:flex;gap:8px;flex-wrap:wrap'},enBtn('Guardar diseño','check',async()=>{
