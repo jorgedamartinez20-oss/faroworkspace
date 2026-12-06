@@ -5363,15 +5363,19 @@ async function enGaleriaSeleccion(cli,items){
     el('label',{class:'dfl'},'Nombre de la galería',t),inp,enBtn('Elegir originales y crear galería','image',()=>inp.click(),'btn-gold'),est);
 }
 
+const enTokenPub=()=>{const b=new Uint8Array(16);crypto.getRandomValues(b);return [...b].map(x=>x.toString(16).padStart(2,'0')).join('')};
+const enUrlPub=p=>'https://www.farostudios.net/entregas?lista='+(p.config&&p.config.token_publico||'');
 function enNuevoProyecto(c){
   const D=enDrawer('Nuevo proyecto · '+c.nombre);
+  const ac=el('select',{id:'enp-ac','aria-label':'Tipo de galería'},el('option',{value:'privada'},'Privada · entra con correo y contraseña'),el('option',{value:'publica'},'Pública · un enlace para todos, sin contraseña'));
   const t=el('input',{id:'enp-t',placeholder:c.tipo==='galeria'?'Ej. Boda Ana y Luis':'Ej. Video institucional 2026'});
   const r=el('input',{id:'enp-r',type:'number',min:'1',max:'10',value:c.tipo==='empresa'?'2':'',placeholder:'Sin tope'});
   D.body.append(el('label',{class:'dfl'},'Nombre del proyecto',t),
+    c.tipo==='galeria'?el('label',{class:'dfl'},'Tipo de galería',ac):null,
     c.tipo==='galeria'?null:el('label',{class:'dfl'},c.tipo==='empresa'?'Rondas de cambios incluidas':'Rondas de cambios (vacío = sin tope)',r),
     enBtn('Crear proyecto','check',async()=>{
       const titulo=t.value.trim();if(!titulo){toast('Escribe el nombre del proyecto');return}
-      const body={cuenta_id:c.user_id,titulo,rondas_max:c.tipo==='galeria'?null:(r.value?Math.max(1,+r.value):null),config:c.tipo==='galeria'?{estilo:1,paleta:'marfil'}:{}};
+      const body={cuenta_id:c.user_id,titulo,rondas_max:c.tipo==='galeria'?null:(r.value?Math.max(1,+r.value):null),config:c.tipo==='galeria'?(ac.value==='publica'?{estilo:1,paleta:'marfil',acceso:'publica',token_publico:enTokenPub()}:{estilo:1,paleta:'marfil'}):{}};
       const x=await api('/rest/v1/en_proyectos',{method:'POST',body,headers:{Prefer:'return=representation'}});
       if(!x.ok){toast(await errText(x));return}
       const p=(await x.json())[0];EN.proy.unshift(p);renderEn();D.cerrar();enEditor(p.id);
@@ -5828,6 +5832,23 @@ function enEditor(pid){
           :{titulo:val('ep-t').trim()||p.titulo,descripcion:val('ep-d').trim()||null,rondas_max:val('ep-r')?Math.max(1,+val('ep-r')):null,estado:val('ep-e'),visible:val('ep-e')!=='borrador'?true:false};
         if(await enPatch('en_proyectos','proy',pid,b)){toast('Guardado');enBadge();renderEn();pintar()}},'btn-gold'));
     izq.append(datos);
+    /* --- acceso: privada (correo y contraseña) o pública (un enlace para todos) --- */
+    if(gal){
+      const pub=!!(p.config&&p.config.acceso==='publica'&&p.config.token_publico);
+      const cambia=async b=>{if(await enPatch('en_proyectos','proy',pid,{config:{...(p.config||{}),...b}})){toast('Guardado');pintar()}};
+      const acc=sec('Acceso a la galería',
+        el('div',{style:'display:flex;gap:8px;flex-wrap:wrap'},
+          enBtn('Privada','lock',()=>{if(pub&&!confirm('¿Pasar a privada? El enlace público deja de funcionar.'))return;if(pub)cambia({acceso:'privada'})},pub?'btn-ghost':'btn-gold'),
+          enBtn('Pública','image',()=>{if(!pub)cambia({acceso:'publica',token_publico:(p.config&&p.config.token_publico)||enTokenPub()})},pub?'btn-gold':'btn-ghost')),
+        el('small',{class:'muted'},pub?'Pública: cualquiera con el enlace ve y descarga las fotos habilitadas. Sin correo ni contraseña, sin carrito, listas ni favoritas. Debe estar publicada.':'Privada: el cliente entra a Entregas con su correo y contraseña (favoritas, listas, descargas, música, reseña).'));
+      if(pub){
+        const u=enUrlPub(p),inp=el('input',{value:u,readonly:'',onclick:e=>e.target.select()});
+        acc.append(el('label',{class:'dfl'},'Enlace público',inp),
+          el('div',{style:'display:flex;gap:8px;flex-wrap:wrap'},enBtn('Copiar enlace','send',()=>copyTxt(u),'btn-gold'),
+            enBtn('Abrir','eye',()=>window.open(u,'_blank','noopener')),
+            enBtn('Generar enlace nuevo','lock',()=>{if(confirm('El enlace anterior dejará de funcionar. ¿Generar uno nuevo?'))cambia({token_publico:enTokenPub()})})));
+        if(!p.visible)acc.append(el('small',{class:'muted'},'Todavía está oculta: usa «Publicar galería» para que el enlace funcione.'))}
+      izq.append(acc)}
     /* --- diseño de galería --- */
     if(gal){
       const cfg=Object.assign({paleta:'marfil',fuente:'faro',vista:'editorial',foco:{x:50,y:50},meta:true},p.config||{});

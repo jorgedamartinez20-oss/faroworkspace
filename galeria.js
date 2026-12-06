@@ -968,7 +968,7 @@ async function listaPublica(token){
   d.archivos.forEach(a=>{ST.links[a.id]={urlVer:a.urlVer,urlMini:a.urlMini,url:a.url}});
   ST.p={id:'pub',titulo:d.titulo};ST.perfil={nombre:''};ST.favs=new Set();
   APP.innerHTML='<div class="gal gpub"><header class="gtop sol"><span class="iso"></span><span class="sp"></span></header>'
-    +'<div class="ctit"><h1>'+esc(d.titulo||'')+'</h1><p>'+esc(d.lista||'')+' · '+d.archivos.length+' fotos</p></div>'
+    +'<div class="ctit"><h1>'+esc(d.titulo||'')+'</h1><p>'+(d.lista?esc(d.lista)+' · ':'')+d.archivos.length+(d.archivos.length===1?' foto':' fotos')+'</p></div>'
     +'<section class="gmuro"><div class="in"><div id="gcuerpo"></div></div><footer class="gpie">Faro Studios</footer></section></div>';
   const v=ST.arch;
   $('#gcuerpo').innerHTML='<div class="gcol">'+v.map((a,i)=>'<div class="gph" data-i="'+i+'"><button class="ver" aria-label="Abrir foto '+(i+1)+'"><img alt="" loading="lazy" decoding="async" src="'+esc(ST.links[a.id].urlMini||ST.links[a.id].urlVer)+'"></button><div class="acts"><button data-id="'+a.id+'" aria-label="Descargar">'+ic('dl')+'</button></div></div>').join('')+'</div>';

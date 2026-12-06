@@ -607,7 +607,7 @@ function previaBoot(){
     return gCorFin();
   }
   const lt=new URLSearchParams(location.search).get('lista');
-  if(lt&&!SES)return listaPublica(lt);
+  if(lt)return listaPublica(lt);
   if(SES){gCorIni();await arrancar();await gCorFin()}else pantallaLogin('');
 })();
 </script>
