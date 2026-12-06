@@ -9,6 +9,7 @@ Object.assign(P,{
   copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/>',
   star:'<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1L3.2 9.4l6.1-.8z"/>',
   check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   gift:'<path d="M20 12v9H4v-9"/><path d="M2 7h20v5H2z"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 010-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 000-5C13 2 12 7 12 7z"/>',
   tag:'<path d="M3 12.2V4.8A1.8 1.8 0 014.8 3h7.4a1.8 1.8 0 011.3.5l7 7a1.8 1.8 0 010 2.6l-7.4 7.4a1.8 1.8 0 01-2.6 0l-7-7A1.8 1.8 0 013 12.2z"/><circle cx="8" cy="8" r="1.4"/>',
   wa:'<path d="M21 12a8.5 8.5 0 01-12.6 7.4L3 21l1.6-5.2A8.5 8.5 0 1121 12z"/>',
@@ -94,6 +95,7 @@ const GPRECIOS=[['4x6','Mini','10 × 15 cm',5],['5x7','Clásica','13 × 18 cm',1
   ['16x20','Ampliación','40 × 50 cm',150],['20x30','Ampliación grande','50 × 76 cm',260],['24x36','Póster','60 × 90 cm',380]];
 const GENVIO=35,GGRATIS=5;
 const GWEB='https://farostudios.net';
+const GPUB={tel:'+502 5269 5592',ig:'https://instagram.com/faro_studios',igN:'@faro_studios',mail:'info@farostudios.net'};
 const G={cfg:{},listas:[],carro:[],vista:'cuadricula',filtro:null,fin:false,promoVisto:false,tablas:true};
 const gKey=k=>k+'_'+(ST.p?ST.p.id:'');
 const gLS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
@@ -161,11 +163,11 @@ async function vistaGaleria(){
     +'<button class="gb" id="gsal" aria-label="Salir">'+ic('out')+'<span class="t">Salir</span></button>')+'</header>'
    +'<nav class="gbm" id="gbm" aria-label="Acciones principales"><button class="gbm-d" id="gdlm" type="button">'+ic('dl')+'<span>Descargar las fotos</span></button>'+(G.pub?'':'<button class="gbm-l" id="glim" type="button" aria-label="Mis listas">'+ic('heart')+'<span class="cnt" id="glcm" hidden></span></button>')+'</nav>'
    +'<section class="gcov" id="gcv"></section>'
-   +'<section class="gmuro" id="gmu"><div class="in">'+(cfg.mensaje?'<p class="cab">'+esc(cfg.mensaje)+'</p>':'')+'<div id="gfl"></div><div id="gcuerpo"></div>'
-   +(G.pub?'<div class="gfin" id="gfin"><span class="iso"></span><h2>Gracias por ser parte de esta historia</h2><p>Descarga las fotos que quieras y compártelas con quien quieras.</p><div class="col"><button class="gbtn p big" id="gfdl" type="button">'+ic('dl')+' Descargar las fotos</button></div></div></div>':'<div class="gfin" id="gfin"><span class="iso"></span><h2>Gracias por dejarnos contar tu historia</h2><p>Guarda tus favoritas, compártelas con quien quieras y, si te gustó, cuéntanos cómo fue.</p><div class="col"><button class="gbtn p big" id="gfdl" type="button">'+ic('dl')+' Descargar mis fotos</button><button class="gbtn" id="gresb" type="button">'+ic('star')+' Dejar una reseña</button><button class="lnk" id="gprb" type="button">'+ic('bag')+' Pedir impresiones</button></div></div></div>')
+   +'<section class="gmuro" id="gmu"><div class="in">'+(cfg.mensaje?'<p class="cab">'+esc(cfg.mensaje)+'</p>':'')+(G.pub?gPubFranja():'')+'<div id="gfl"></div><div id="gcuerpo"></div>'
+   +(G.pub?'<div class="gfin" id="gfin"><span class="iso"></span><h2>Gracias por ser parte de esta historia</h2><p>Descarga las fotos que quieras y compártelas con quien quieras. Si te gustó, cuéntanos cómo fue.</p><div class="col"><button class="gbtn p big" id="gfdl" type="button">'+ic('dl')+' Descargar las fotos</button><button class="gbtn" id="gresb" type="button">'+ic('star')+' Dejar una reseña</button></div></div>'+gPubMarca()+'</div>':'<div class="gfin" id="gfin"><span class="iso"></span><h2>Gracias por dejarnos contar tu historia</h2><p>Guarda tus favoritas, compártelas con quien quieras y, si te gustó, cuéntanos cómo fue.</p><div class="col"><button class="gbtn p big" id="gfdl" type="button">'+ic('dl')+' Descargar mis fotos</button><button class="gbtn" id="gresb" type="button">'+ic('star')+' Dejar una reseña</button><button class="lnk" id="gprb" type="button">'+ic('bag')+' Pedir impresiones</button></div></div></div>')
    +'<div class="gcon" id="gcon" hidden></div>'
    +'<footer class="gpie">© '+new Date().getFullYear()+' Faro Studios · farostudios.net<br>Todos los derechos reservados</footer></section>'
-   +(G.pub?'':gCodigoHtml(cfg)
+   +(G.pub?gPubAnuncio():gCodigoHtml(cfg)
    +'<button class="gbolsa" id="gbolsa" aria-label="Impresiones">'+ic('bag')+'<span class="cnt" id="gbc" hidden></span></button>')
    +'<div class="gmus" id="gmus" hidden><div class="cv" id="gmcv"><span class="iso"></span></div><div class="tx"><b id="gmt"></b><small id="gma"></small></div><button id="gmp" aria-label="Silenciar la música">'+ic('vol')+'</button><i class="eq" aria-hidden="true"><s></s><s></s><s></s></i></div></div>';
   /* portada: estilo, encuadre, oscuridad y movimiento los elige David en Workspace (config.cubierta) */
@@ -182,7 +184,7 @@ async function vistaGaleria(){
   if(G.onScroll)removeEventListener('scroll',G.onScroll);
   G.onScroll=()=>{const x=scrollY>24||ga.classList.contains('sinenc');tp.classList.toggle('sol',x);ga.classList.toggle('sol',x);gAjustaIconos();gChequeaMedio();gChequeaFin()};
   addEventListener('scroll',G.onScroll,{passive:true});G.onScroll();
-  G.finOk=false;G.codVisto=false;if(!G.pub)gCodigoLiga();
+  G.finOk=false;G.codVisto=false;gCodigoLiga();gPubBotones();
   /* en segundo plano solo los enlaces (pesan casi nada); las fotos no se descargan hasta abrir la galería */
   setTimeout(()=>{if(!G.pre&&!G.abierta)G.pre=enlaces(ST.arch.map(a=>a.id)).catch(()=>{})},700);
   gMusicaPrep();
@@ -197,7 +199,7 @@ const GIC_ED='<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentCo
 const GIC_CU='<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>';
 function gPortadaPinta(cfg,d){
   const cb=cfg.cubierta||{},fx=typeof cb.fx==='number'?cb.fx:(+d.foco.x||50)/100,fy=typeof cb.fy==='number'?cb.fy:(+d.foco.y||50)/100;
-  G.pc={estilo:cb.estilo||'centro',titulo:d.titulo,fecha:d.fecha,src:d.src,fx,fy,zoom:+cb.zoom>=1?+cb.zoom:1,ov:Math.max(0,Math.min(70,+cb.ov||0)),tam:Math.max(40,Math.min(160,+cb.tam||100)),movimiento:cb.mov!==false,pie:d.n+' fotografías · '+(G.pub?'Faro Studios':'Galería privada')};
+  G.pc={estilo:cb.estilo||'centro',titulo:d.titulo,fecha:d.fecha,src:d.src,fx,fy,zoom:+cb.zoom>=1?+cb.zoom:1,ov:Math.max(0,Math.min(70,+cb.ov||0)),tam:Math.max(40,Math.min(160,+cb.tam||100)),movimiento:cb.mov!==false,pie:d.n+' fotografías · '+(G.pub?'Faro Studios'+(G.pubDias?' · '+gPubDiasTxt(true):''):'Galería privada')};
   const box=document.getElementById('gcv');if(!box||!window.FaroPortada)return;
   G.pcv=FaroPortada.render(box,G.pc,{boton:true,movimiento:false});
   const m=()=>{const x=box.clientWidth<700;box.classList.toggle('fpph',x);gAjustaIconos()};m();
@@ -266,7 +268,7 @@ async function gAbrirMuro(silencio){
     /* la portada queda como encabezado corto, arriba */
     window.scrollTo(0,0);if(G.onScroll)G.onScroll();
     /* primera vez: la carta de bienvenida ya está lista debajo de la cortina; se ve en cuanto ésta se abre */
-    const hayTut=G.pub?false:PREVIA?silencio!==true:!gLS(gKey('faro_tut')); /* en la vista previa siempre sale (no se guarda), para que lo revises */
+    const hayTut=PREVIA?silencio!==true:!gLS(gKey('faro_tut')); /* en la vista previa siempre sale (no se guarda), para que lo revises */
     G.finOk=!hayTut;
     const bv=hayTut?gBienvenida():null;
     if(cor)await cor.fin();
@@ -286,9 +288,10 @@ function gBienvenida(){
   return new Promise(res=>{
     const nom=gNombreSaludo();
     const cuerpo=String(G.cfg.bienvenida||'').trim();
-    const parr=cuerpo?cuerpo.split(/\n+/).map(t=>'<p>'+esc(t)+'</p>').join('')
+    const parr=G.pub?'<p>Gracias por ser parte de este momento. Esta galería es compartida: todos pueden ver las fotos y descargar las que quieran, sin crear cuenta ni usar contraseña.</p><p>Antes de empezar, te mostramos en un minuto cómo moverte por ella.</p>'
+      :cuerpo?cuerpo.split(/\n+/).map(t=>'<p>'+esc(t)+'</p>').join('')
       :'<p>Gracias por confiarnos un momento que te importa. Cuidamos cada foto como si fuera nuestra, y esperamos que al verlas vuelvas a sentir ese día.</p><p>Esta galería es tuya: guarda tus favoritas, descárgalas en alta calidad y compártelas con quien quieras.</p><p>Antes de empezar, te mostramos en un minuto cómo moverte por ella.</p>';
-    const m=gModal('<div class="top"></div><div class="bd"><span class="iso"></span><div class="eti">BIENVENIDA</div><h2>'+(nom?'Hola, '+esc(nom):'Hola')+'</h2><div class="cuerpo">'+parr+'</div>'
+    const m=gModal('<div class="top"></div><div class="bd"><span class="iso"></span><div class="eti">BIENVENIDA</div><h2>'+(G.pub?'¡Bienvenidos!':nom?'Hola, '+esc(nom):'Hola')+'</h2><div class="cuerpo">'+parr+'</div>'
       +'<div class="firma">Faro Studios<small>CON CARIÑO Y GRATITUD</small></div>'
       +'<div class="acts"><button class="btn2 b" id="gbvok">Comenzar</button></div></div>',false);
     m.firstChild.classList.add('carta');
@@ -298,7 +301,7 @@ function gBienvenida(){
 }
 /* la reseña va al final: solo cuando ya no hay tutorial pendiente y la persona llegó al cierre bajando */
 function gChequeaFin(){
-  if(PREVIA||G.pub||G.fin||!G.abierta||!G.finOk||document.querySelector('.gt,.gm'))return;
+  if(PREVIA||G.fin||!G.abierta||!G.finOk||document.querySelector('.gt,.gm'))return;
   const f=document.getElementById('gfin');if(!f)return;
   const r=f.getBoundingClientRect();
   if(((r.top<innerHeight*.6&&r.bottom>0)||innerHeight+scrollY>=document.documentElement.scrollHeight-60)&&scrollY>400)gLlegoAlFinal();
@@ -315,6 +318,36 @@ function gChequeaMedio(){
     setTimeout(()=>{if(!c.matches(':hover')){c.classList.remove('abre');if(b)b.setAttribute('aria-expanded','false')}},9000);
   }
 }
+/* ---------- galería pública: duración, anuncio, marca y contacto (sin descuentos) ---------- */
+function gPubDiasTxt(corto){
+  const n=G.pubDias;if(!n)return '';
+  if(n<=1)return corto?'último día':'Último día para ver y descargar las fotos';
+  return corto?'disponible '+n+' días':'Esta galería estará disponible '+n+' días más';
+}
+function gPubFranja(){
+  const d=gPubDiasTxt(false);
+  return '<div class="gpubtop">'+(d?'<span class="dur">'+ic('clock')+'<b>'+esc(d)+'</b></span>':'')
+    +'<span class="con">Una cortesía de <b>Faro Studios</b> · <a href="'+GPUB.ig+'" target="_blank" rel="noopener">'+GPUB.igN+'</a> · <a href="'+WA+'" target="_blank" rel="noopener">'+GPUB.tel+'</a></span></div>';
+}
+function gPubMarca(){
+  return '<section class="gbrand" id="gbrand"><span class="iso"></span><div class="eti">FARO STUDIOS</div><h3>¿Necesitas sesiones?</h3>'
+    +'<p>Fotografía y video para graduaciones, bodas, XV años, familias, eventos y empresas. Pregunta por nuestras promociones especiales.</p>'
+    +'<div class="col"><button class="gbtn p big" data-k="wa" type="button">'+ic('wa')+' Escríbenos · '+GPUB.tel+'</button>'
+    +'<div class="row"><button class="gbtn" data-k="ig" type="button">'+ic('ig')+' '+GPUB.igN+'</button><button class="gbtn" data-k="web" type="button">farostudios.net</button><button class="gbtn" data-k="mail" type="button">'+GPUB.mail+'</button></div></div></section>';
+}
+function gPubAnuncio(){
+  return '<aside class="gcod" id="gcod" aria-label="Promociones de Faro Studios"><button class="tb" id="gcodb" aria-expanded="false" aria-controls="gcodp">'+ic('star')+'<span class="vt">Promociones</span></button>'
+    +'<div class="pn" id="gcodp"><div class="in2"><button class="gcx" id="gcodx" type="button" aria-label="Cerrar">'+ic('x')+'</button><small>PROMOCIONES ESPECIALES</small><b class="gpt">¿Necesitas sesiones?</b>'
+    +'<p>Graduaciones, bodas, XV años, familias y empresas. Pregunta por nuestras promociones especiales.</p><p class="gvig">'+GPUB.tel+' · '+GPUB.igN+'</p>'
+    +'<div class="row"><button class="gbtn p" id="gcodw">'+ic('wa')+' WhatsApp</button><button class="gbtn" id="gcodi">'+ic('ig')+' Instagram</button></div></div></div></aside>';
+}
+function gPubBotones(){
+  if(!G.pub)return;
+  const wa=()=>window.open(WA+'?text='+encodeURIComponent('Hola, vi la galería "'+(ST.p.titulo||'')+'" y quiero información sobre sesiones y promociones'),'_blank','noopener');
+  const m=$('#gbrand');if(!m)return;
+  m.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;
+    if(k==='wa')wa();else if(k==='ig')window.open(GPUB.ig,'_blank','noopener');else if(k==='web')window.open(GWEB,'_blank','noopener');else location.href='mailto:'+GPUB.mail});
+}
 /* pestaña flotante con el código de descuento (lo cambia Faro en Workspace) */
 function gCodigoHtml(cfg){
   const cod=String(cfg.codigo||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12);if(!cod)return '';
@@ -327,11 +360,16 @@ function gCodigoHtml(cfg){
 }
 function gCodigoLiga(){
   const c=$('#gcod');if(!c)return;
-  const cod=c.querySelector('.cdg').textContent,set=v=>{c.classList.toggle('abre',v);$('#gcodb').setAttribute('aria-expanded',String(v))};
+  const cdg=c.querySelector('.cdg'),cod=cdg?cdg.textContent:'',set=v=>{c.classList.toggle('abre',v);$('#gcodb').setAttribute('aria-expanded',String(v))};
   $('#gcodb').onclick=()=>set(!c.classList.contains('abre'));
   $('#gcodx').onclick=()=>{set(false);$('#gcodb').focus()};
-  $('#gcodc').onclick=async()=>{try{await navigator.clipboard.writeText(cod);toast('Código copiado: '+cod)}catch(e){toast('Tu código es '+cod)}};
-  $('#gcodw').onclick=()=>window.open(WA+'?text='+encodeURIComponent('Hola, quiero usar mi código de descuento '+cod),'_blank','noopener');
+  if(G.pub){
+    $('#gcodw').onclick=()=>window.open(WA+'?text='+encodeURIComponent('Hola, vi las promociones en la galería "'+(ST.p.titulo||'')+'" y quiero información'),'_blank','noopener');
+    $('#gcodi').onclick=()=>window.open(GPUB.ig,'_blank','noopener');
+  }else{
+    $('#gcodc').onclick=async()=>{try{await navigator.clipboard.writeText(cod);toast('Código copiado: '+cod)}catch(e){toast('Tu código es '+cod)}};
+    $('#gcodw').onclick=()=>window.open(WA+'?text='+encodeURIComponent('Hola, quiero usar mi código de descuento '+cod),'_blank','noopener');
+  }
   if(!G.hookCod){G.hookCod=1;
     document.addEventListener('pointerdown',e=>{const x=document.getElementById('gcod');if(x&&x.classList.contains('abre')&&!x.contains(e.target)){x.classList.remove('abre');const b=document.getElementById('gcodb');if(b)b.setAttribute('aria-expanded','false')}});
     addEventListener('keydown',e=>{if(e.key==='Escape'){const x=document.getElementById('gcod');if(x)x.classList.remove('abre')}})}
@@ -845,7 +883,10 @@ function gAbrirResena(manual){
   m.querySelectorAll('[data-x]').forEach(b=>b.onclick=m.cierra);
   $('#gre',m).onclick=async()=>{
     const b=$('#gre',m);b.disabled=true;b.textContent='Enviando…';
-    let good=false;try{const r=await api('/rest/v1/en_resenas',{method:'POST',body:{proyecto_id:ST.p.id,nombre:$('#grn',m).value.trim().slice(0,60),sesion:$('#grt',m).value.trim().slice(0,60),estrellas:n,texto:$('#grx',m).value.trim().slice(0,1500),autoriza:true},headers:{Prefer:'return=minimal'}});good=r.ok}catch(e){}
+    let good=false;try{
+      if(G.pub){const r=await fetch(SBU+'/rest/v1/rpc/en_resena_publica',{method:'POST',headers:{apikey:SBK,'Content-Type':'application/json'},body:JSON.stringify({p_token:G.pubToken,p_nombre:$('#grn',m).value.trim().slice(0,60),p_sesion:$('#grt',m).value.trim().slice(0,60),p_estrellas:n,p_texto:$('#grx',m).value.trim().slice(0,1500)})});good=r.ok&&(await r.json())===true}
+      else{const r=await api('/rest/v1/en_resenas',{method:'POST',body:{proyecto_id:ST.p.id,nombre:$('#grn',m).value.trim().slice(0,60),sesion:$('#grt',m).value.trim().slice(0,60),estrellas:n,texto:$('#grx',m).value.trim().slice(0,1500),autoriza:true},headers:{Prefer:'return=minimal'}});good=r.ok}
+    }catch(e){}
     if(good){gLS(gKey('faro_res'),'1');m.cierra0();
       const cg=document.getElementById('gcod');
       if(cg&&cg.classList.contains('lock')){cg.classList.remove('lock');G.codVisto=true;gSS(gKey('faro_cod'),'1');toast('¡Gracias! Desbloqueaste tu código de descuento');
@@ -866,6 +907,14 @@ function gProgramaPromo(){
 }
 function gAbrirPromo(recordatorio){
   if(recordatorio)gSS(gKey('faro_promo'),'1');
+  if(G.pub){
+    const m=gModal('<div class="top"></div><div class="bd" style="justify-items:center"><span class="iso"></span><div class="eti">FARO STUDIOS</div><h2>¿Necesitas sesiones?</h2>'
+      +'<p style="margin:0">Graduaciones, bodas, XV años, familias, eventos y empresas. <b>Pregunta por nuestras promociones especiales.</b></p><p style="margin:0;opacity:.8">'+GPUB.tel+' · '+GPUB.igN+'</p>'
+      +'<div class="acts" style="flex-direction:column;align-items:stretch"><button class="btn2 b" id="gpw">'+ic('wa')+' Escribir por WhatsApp</button><button class="btn2" id="gpi">'+ic('ig')+' Ver nuestro Instagram</button><button class="txt" data-x>Ahora no</button></div></div>'+gX,true);
+    $('#gpw',m).onclick=()=>window.open(WA+'?text='+encodeURIComponent('Hola, vi la galería "'+(ST.p.titulo||'')+'" y quiero información sobre sesiones y promociones'),'_blank','noopener');
+    $('#gpi',m).onclick=()=>window.open(GPUB.ig,'_blank','noopener');
+    return;
+  }
   const nom=gNombreSaludo();
   const txt='Te recomiendo a Faro Studios 📸 Si les escribes de mi parte'+(nom?' ('+nom+')':'')+' tienes 15% de descuento en tu primera sesión. '+GWEB;
   const m=gModal('<div class="split"><div class="lado"><div><span class="iso"></span><div class="gr">15%</div><small>PARA LOS DOS</small></div></div><div><div class="top"></div><div class="bd" style="justify-items:center"><div class="eti">GANAN LOS DOS</div><h2>Recomiéndanos y ahorran los dos</h2>'
@@ -880,7 +929,7 @@ const GPASOS=[
   {s:'#gvista',t:'Muévete por la galería',x:'Cambia entre Editorial y Cuadrícula. Es la misma sesión, solo se ve distinta.'},
   {s:'.gph .gh',t:'Estas son todas tus fotos',x:'Tú decides cuáles incluir. Toca el corazón para guardar una foto en una lista.'},
   {s:'#glis',t:'Listas para compartir',x:'Crea hasta cinco listas y compártelas con quien quieras. Cada una tiene su enlace privado.'},
-  {s:'#gcodb',t:'Un regalo para ti',x:'Este regalo se queda aquí, a un lado. Tócalo cuando quieras para ver tu código de descuento y úsalo en tu próxima sesión.'},
+  {s:'#gcodb',t:'Un regalo para ti',x:'Este regalo se queda aquí, a un lado. Tócalo cuando quieras para ver tu código de descuento y úsalo en tu próxima sesión.',pub:{t:'Promociones y contacto',x:'Aquí te dejamos nuestras promociones especiales y nuestro WhatsApp, por si necesitas una sesión.'}},
   {s:'#gdl',t:'Descarga en alta calidad',x:'Una por una o todas juntas en ZIP. Tú eliges el tamaño de cada descarga.'},
   {s:'.gph .gi',t:'Súbela a tu historia',x:'Toca el botón de Instagram de cualquier foto y se abre en tu teléfono, lista para publicar.',vista:true},
   {s:'#gbolsa',t:'¿Las quieres impresas?',x:'Tenemos tienda. Toca la bolsita, elige tamaños y envía tu solicitud: te contactamos para agendar. Envío gratis desde '+GGRATIS+' impresiones.'}
@@ -891,7 +940,7 @@ const GHIST_OV='<svg class="ho" viewBox="0 0 62 110" aria-hidden="true"><rect x=
 function gTutorial(primera){
   if(document.querySelector('.gt'))return;
   document.body.classList.add('gtut');
-  const pasos=GPASOS.filter(p=>gqs(p.s)&&gqs(p.s).getBoundingClientRect().width);
+  const pasos=GPASOS.map(p=>G.pub&&p.pub?{...p,...p.pub}:p).filter(p=>gqs(p.s)&&gqs(p.s).getBoundingClientRect().width);
   if(!pasos.length){document.body.classList.remove('gtut');return}
   const t=document.createElement('div');t.className='gt';
   t.innerHTML='<div class="hl"></div><div class="pl"></div><svg class="fl" aria-hidden="true"><defs><marker id="gta" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.6" markerHeight="4.6" orient="auto-start-reverse"><path d="M1 1l8 4-8 4z" fill="#D9BE7E"/></marker></defs><path id="gtp" d="" fill="none" stroke="#D9BE7E" stroke-width="3" stroke-linecap="round" marker-end="url(#gta)" style="filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))"/></svg><div class="cd" role="dialog" aria-modal="true"></div>';
@@ -972,7 +1021,7 @@ async function listaPublica(token){
   let d=null;
   try{const r=await fetch(FILES+'/api/lista/enlaces',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token})});if(r.ok)d=await r.json()}catch(e){}
   let pub=null;try{if(d&&typeof d.lista==='string'&&d.lista[0]==='{'){const x=JSON.parse(d.lista);if(x&&x.pub)pub=x}}catch(e){}
-  if(pub&&d.archivos&&d.archivos.some(a=>!(a.meta&&a.meta.musica)))return galeriaPublica(d,pub);
+  if(pub&&d.archivos&&d.archivos.some(a=>!(a.meta&&a.meta.musica)))return galeriaPublica(d,pub,token);
   if(!d||!d.archivos||!d.archivos.length){document.body.className='dots';APP.innerHTML='<div class="lg"><div class="lg-card"><div class="lg-top"><span class="iso"></span><h1>FARO</h1><p>Studios</p></div><div class="lg-body"><p>Este enlace ya no está disponible o la lista está vacía. Pídele a quien te lo compartió que lo revise.</p></div></div></div>';return}
   G.cfg={paleta:d.config&&d.config.paleta,fuente:d.config&&d.config.fuente,meta:d.config&&d.config.meta};gAplica(G.cfg);
   ST.arch=d.archivos.map(a=>({id:a.id,nombre:a.nombre,tipo:'imagen',meta:a.meta||{}}));
@@ -988,13 +1037,15 @@ async function listaPublica(token){
     t.querySelector('.acts button').onclick=e=>{e.stopPropagation();gBajaUna(v[+t.dataset.i])}});
 }
 /* ================= GALERÍA PÚBLICA (un enlace para todos: misma vista y música que la privada, sin cuenta, sin listas, sin carrito) ================= */
-async function galeriaPublica(d,pub){
+async function galeriaPublica(d,pub,token){
   G.pub=true;
   const mus=d.archivos.filter(a=>a.meta&&a.meta.musica),fotos=d.archivos.filter(a=>!(a.meta&&a.meta.musica));
   ST.arch=fotos.map(a=>({id:a.id,nombre:a.nombre,tipo:'imagen',meta:a.meta||{}}));
   ST.links={};fotos.forEach(a=>{ST.links[a.id]={urlVer:a.urlVer,urlMini:a.urlMini,url:a.url}});ST.linksAt=Date.now();
   ST.musicaPub=mus.map(a=>({url:a.urlVer,nombre:a.nombre}));
-  ST.p={id:'pub',pub:true,titulo:d.titulo,config:pub.config||{}};ST.unico=true;ST.perfil={nombre:''};ST.favs=new Set();
+  G.pubToken=token;G.pubDias=0;
+  if(pub.vence){const n=Math.ceil((Date.parse(pub.vence+'T23:59:59-06:00')-Date.now())/864e5);G.pubDias=Math.max(1,n)}
+  ST.p={id:'pub'+String(token).slice(0,12),pub:true,titulo:d.titulo,config:pub.config||{}};ST.unico=true;ST.perfil={nombre:''};ST.favs=new Set();
   document.body.className='';document.body.removeAttribute('style');
   await vistaGaleria();
 }

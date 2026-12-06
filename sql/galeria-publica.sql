@@ -15,7 +15,7 @@ returns jsonb language sql stable security definer set search_path to 'public' a
      from public.en_listas l join public.en_proyectos p on p.id = l.proyecto_id
      where l.token = p_token and p.visible),
     (select jsonb_build_object(
-      'lista', jsonb_build_object('pub', 1, 'config', p.config - 'token_publico' - 'musicas' - 'musica' - 'codigo' - 'descuento' - 'bienvenida' - 'nombre')::text,
+      'lista', jsonb_build_object('pub', 1, 'vence', p.vence, 'config', p.config - 'token_publico' - 'musicas' - 'musica' - 'codigo' - 'descuento' - 'bienvenida' - 'nombre')::text,
       'titulo', coalesce(p.config->>'titulo', p.titulo),
       'config', p.config - 'token_publico',
       'archivos',
@@ -31,6 +31,23 @@ returns jsonb language sql stable security definer set search_path to 'public' a
           from public.en_archivos a
           where a.proyecto_id = p.id and a.habilitado and a.tipo = 'imagen'), '[]'::jsonb))
      from public.en_proyectos p
-     where p.visible and p.config->>'acceso' = 'publica' and p.config->>'token_publico' = p_token and length(p_token) >= 20),
+     where p.visible and (p.vence is null or p.vence >= (now() at time zone 'America/Guatemala')::date) and p.config->>'acceso' = 'publica' and p.config->>'token_publico' = p_token and length(p_token) >= 20),
     'null'::jsonb)
 $$;
+
+-- Reseñas desde la galería pública (sin cuenta): se guardan a nombre de la cuenta dueña del proyecto, sin publicar (tú las apruebas).
+create or replace function public.en_resena_publica(p_token text, p_nombre text, p_sesion text, p_estrellas int, p_texto text)
+returns boolean language plpgsql security definer set search_path to 'public' as $$
+declare pr public.en_proyectos%rowtype;
+begin
+  if p_token is null or length(p_token) < 20 or p_estrellas is null or p_estrellas < 1 or p_estrellas > 5 then return false; end if;
+  select * into pr from public.en_proyectos p
+   where p.visible and p.config->>'acceso' = 'publica' and p.config->>'token_publico' = p_token
+     and (p.vence is null or p.vence >= (now() at time zone 'America/Guatemala')::date);
+  if not found then return false; end if;
+  if (select count(*) from public.en_resenas r where r.proyecto_id = pr.id) >= 300 then return false; end if;
+  insert into public.en_resenas (proyecto_id, user_id, nombre, sesion, estrellas, texto, autoriza, publicada)
+  values (pr.id, pr.cuenta_id, left(coalesce(p_nombre, ''), 60), left(coalesce(p_sesion, ''), 60), p_estrellas, left(coalesce(p_texto, ''), 1500), true, false);
+  return true;
+end $$;
+grant execute on function public.en_resena_publica(text, text, text, int, text) to anon, authenticated;
