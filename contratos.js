@@ -53,7 +53,8 @@ ${CD.CSS}
     } catch (e) { return; }
     const w = h('div');
     w.append(h('div', { class: 'fd-top' }, h('div', { class: 'fd-acts' }, btn('← Volver', o.volver), h('h2', { style: 'margin:0 0 0 8px;font-size:1.7rem' }, 'Contratos')),
-      h('p', { class: 'muted', style: 'margin:0' }, 'Para crear uno, abre una confirmación de servicio y pulsa «Contrato».')));
+      h('div', { style: 'display:flex;gap:12px;align-items:center;flex-wrap:wrap' }, h('p', { class: 'muted', style: 'margin:0' }, 'Para crear uno, abre una confirmación de servicio y pulsa «Contrato».'),
+        window.FaroConvenios ? btn('Convenios de pago (modelos)', () => window.FaroConvenios.montar(root, ctx, { volver: () => lista(root, ctx, o) })) : null)));
     const card = h('div', { class: 'card' });
     if (!rows.length) card.append(h('p', { class: 'muted' }, 'Todavía no has enviado contratos.'));
     rows.forEach(c => {
