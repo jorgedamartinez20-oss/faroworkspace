@@ -1235,9 +1235,9 @@ function hmOpen(iso,hover){
     el('button',{class:'x',type:'button','aria-label':'Cerrar',onclick:e=>{e.stopPropagation();hmClose()}},'×'),
     el('h3',{},fdate(iso).replace(/ de \d{4}$/,'')));
   if(c.res)p.append(el('div',{class:'big red'},'Día reservado'),el('small',{},'No quedan horas libres entre 8 am y 8 pm.'));
-  else{p.append(el('div',{class:'big'},hmHrs(c.fm)+' libres de 12 h'),hmStrip(c,'tl'),
+  else{p.append(el('div',{class:'big'},'Disponible'),hmStrip(c,'tl'),
     el('div',{class:'tk'},el('span',{},'8 am'),el('span',{},'12 pm'),el('span',{},'4 pm'),el('span',{},'8 pm')),
-    el('div',{class:'rg'},...c.free.map(r=>el('span',{},hmH12(r[0])+' – '+hmH12(r[1])))))}
+    el('div',{class:'rg'},...c.free.map(r=>el('span',{},'De '+hmH12(r[0])+' a '+hmH12(r[1])))))}
   if(iso<isoPlus(today(),7))p.append(el('small',{},'Falta menos de 7 días: la web no deja reservar; se acuerda por WhatsApp.'));
   document.body.append(p);
   const r=btn.getBoundingClientRect(),pw=p.offsetWidth,ph=p.offsetHeight,vw=innerWidth,vh=innerHeight;
