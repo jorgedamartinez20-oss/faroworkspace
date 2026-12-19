@@ -90,10 +90,9 @@ function gAplica(cfg){
   document.body.style.setProperty('--pizarra',clara?pal.tx:pal.bg);
 }
 
-/* ---------- precios sugeridos de impresión (quetzales) ---------- */
+/* ---------- tamaños de impresión (sin precios: se cotizan por contacto) ---------- */
 const GPRECIOS=[['4x6','Mini','10 × 15 cm',5],['5x7','Clásica','13 × 18 cm',12],['8x10','Retrato','20 × 25 cm',35],['11x14','Para marco','28 × 35 cm',75],
   ['16x20','Ampliación','40 × 50 cm',150],['20x30','Ampliación grande','50 × 76 cm',260],['24x36','Póster','60 × 90 cm',380]];
-const GENVIO=35,GGRATIS=5;
 const GWEB='https://farostudios.net';
 const GPUB={tel:'+502 5269 5592',ig:'https://instagram.com/faro_studios',igN:'@faro_studios',mail:'info@farostudios.net'};
 const G={cfg:{},listas:[],carro:[],vista:'cuadricula',filtro:null,fin:false,promoVisto:false,tablas:true};
@@ -868,25 +867,23 @@ function gQuitaCarro(id){const i=G.carro.findIndex(c=>c.id===id);if(i<0)return;G
 const gCantFoto=id=>G.carro.filter(c=>c.id===id).reduce((s,c)=>s+c.cant,0);
 function gToastAcc(txt,lbl,fn){const d=document.createElement('div');d.className='toast';d.style.animation='toastin .3s ease backwards';d.innerHTML='<span></span><button type="button" class="tacc"></button>';d.firstChild.textContent=txt;d.lastChild.textContent=lbl;document.body.append(d);const q=()=>d.remove(),t=setTimeout(q,6000);d.lastChild.onclick=()=>{clearTimeout(t);q();fn()}}
 function gAgregaCarro(id){const x=G.carro.find(c=>c.id===id);if(x)x.cant=Math.min(20,x.cant+1);else G.carro.push({id,tam:'4x6',cant:1});gGuardaCarro()}
-const gPrecio=t=>(GPRECIOS.find(x=>x[0]===t)||[0,0,0,0])[3];
 function gAbrirBolsa(){
   const dr=document.createElement('div');dr.className='gdr';dr.setAttribute('role','dialog');dr.setAttribute('aria-modal','true');document.body.append(dr);document.body.style.overflow='hidden';
   const cierra=()=>{removeEventListener('keydown',tec);gSale(dr,()=>{dr.remove();if(!document.querySelector('.gm,.glb,.gt'))document.body.style.overflow=''})};
   const tec=e=>{if(e.key==='Escape'&&gUlt(dr))cierra()};addEventListener('keydown',tec);
   dr.addEventListener('mousedown',e=>{if(e.target===dr)cierra()});
   const pinta=()=>{
-    const n=G.carro.reduce((s,x)=>s+x.cant,0),sub=G.carro.reduce((s,x)=>s+x.cant*gPrecio(x.tam),0),gratis=n>=GGRATIS,envio=n?(gratis?0:GENVIO):0,total=sub+envio;
-    dr.innerHTML='<div class="pn"><div class="hd">'+ic('bag')+'<div><h2>Impresiones</h2><small>SOLICITUD · NO SE PAGA AQUÍ</small></div><button data-x aria-label="Cerrar">'+ic('x')+'</button></div><div class="bd">'
-     +'<p style="font-size:.92rem;line-height:1.55;color:#3A3A3A;margin:0">Elige las fotos y el tamaño. Nos llega tu solicitud y te escribimos para confirmar y agendar. <b>Envío gratis desde '+GGRATIS+' impresiones.</b></p>'
+    const n=G.carro.reduce((s,x)=>s+x.cant,0);
+    dr.innerHTML='<div class="pn"><div class="hd">'+ic('bag')+'<div><h2>Impresiones</h2><small>SOLICITUD · SE COTIZA POR CONTACTO</small></div><button data-x aria-label="Cerrar">'+ic('x')+'</button></div><div class="bd">'
+     +'<p style="font-size:.92rem;line-height:1.55;color:#3A3A3A;margin:0">Elige las fotos y el tamaño. Nos llega tu solicitud y te escribimos para cotizarla, confirmar y agendar. <b>No se paga aquí.</b></p>'
      +(G.carro.length?G.carro.map((c,i)=>{const a=ST.arch.find(x=>x.id===c.id);return '<div class="row" data-i="'+i+'"><img alt="" src="'+esc(gLink(c.id).urlMini||gLink(c.id).urlVer||'')+'"><div class="nm">'+esc(a?a.nombre:'Foto')+'</div>'
-        +'<select data-a="t" aria-label="Tamaño">'+GPRECIOS.map(p=>'<option value="'+p[0]+'"'+(p[0]===c.tam?' selected':'')+'>'+p[0].replace('x',' × ')+' in · Q'+p[3]+'</option>').join('')+'</select>'
+        +'<select data-a="t" aria-label="Tamaño">'+GPRECIOS.map(p=>'<option value="'+p[0]+'"'+(p[0]===c.tam?' selected':'')+'>'+p[0].replace('x',' × ')+' in</option>').join('')+'</select>'
         +'<div class="q"><button data-a="m" aria-label="Menos">−</button><b>'+c.cant+'</b><button class="mas" data-a="p" aria-label="Más">+</button></div></div>'}).join('')
        :'<div class="vacio">'+ic('bag')+'<p>Aún no has agregado fotos. Abre una foto y toca <b>Imprimir</b>, o agrega tus favoritas.</p></div>')
      +'<div class="acts" style="justify-content:flex-start"><button class="btn2" id="gbf">'+ic('heart')+' Agregar mis favoritas</button></div>'
-     +(G.carro.length?'<div class="env"><div>'+(gratis?'<b>Envío gratis incluido</b>':'Te faltan '+(GGRATIS-n)+' para envío gratis (envío Q'+GENVIO+')')+'</div><div class="prog"><i style="width:'+Math.min(100,n/GGRATIS*100)+'%"></i></div></div>'
-        +'<textarea id="gbn" placeholder="¿Algo que quieras decirnos? (papel, marco, para quién es…)" maxlength="700"></textarea>'
-        +'<div class="tot"><span style="font-size:.78rem;letter-spacing:.2em;color:#3A3A3A">'+n+' IMPRESIONES · TOTAL APROX.</span><b>Q'+total+'</b></div>'
-        +'<button class="btn2 p" id="gbe" style="min-height:56px">ENVIAR SOLICITUD</button><p style="font-size:.8rem;color:#3A3A3A;text-align:center;margin:0">Precios sugeridos en quetzales; los confirmamos contigo antes de imprimir.</p>':'')
+     +(G.carro.length?'<textarea id="gbn" placeholder="¿Algo que quieras decirnos? (papel, marco, para quién es…)" maxlength="700"></textarea>'
+        +'<div class="tot"><span style="font-size:.78rem;letter-spacing:.2em;color:#3A3A3A">IMPRESIONES A COTIZAR</span><b>'+n+'</b></div>'
+        +'<button class="btn2 p" id="gbe" style="min-height:56px">ENVIAR SOLICITUD</button><p style="font-size:.8rem;color:#3A3A3A;text-align:center;margin:0">Los precios te los cotizamos por contacto antes de imprimir.</p>':'')
      +'</div></div>';
     dr.querySelectorAll('[data-x]').forEach(b=>b.onclick=cierra);
     dr.querySelectorAll('.row').forEach(r=>{const c=G.carro[+r.dataset.i];
@@ -894,20 +891,20 @@ function gAbrirBolsa(){
       r.querySelector('[data-a=m]').onclick=()=>{c.cant--;if(c.cant<=0)G.carro.splice(+r.dataset.i,1);gGuardaCarro();pinta()};
       r.querySelector('[data-a=p]').onclick=()=>{c.cant=Math.min(20,c.cant+1);gGuardaCarro();pinta()}});
     $('#gbf',dr).onclick=()=>{const f=[...ST.favs].filter(id=>{const a=ST.arch.find(x=>x.id===id);return a&&a.tipo==='imagen'});if(!f.length){toast('Aún no tienes favoritas');return}f.forEach(id=>{if(!G.carro.some(c=>c.id===id))G.carro.push({id,tam:'4x6',cant:1})});gGuardaCarro();pinta()};
-    const be=$('#gbe',dr);if(be)be.onclick=()=>enviar(n,sub,envio,total,be);
+    const be=$('#gbe',dr);if(be)be.onclick=()=>enviar(n,be);
   };
-  const enviar=async(n,sub,envio,total,be)=>{
+  const enviar=async(n,be)=>{
     be.disabled=true;be.textContent='Enviando…';
-    const items=G.carro.map(c=>{const a=ST.arch.find(x=>x.id===c.id);return{archivo_id:c.id,nombre:a?a.nombre:'',tam:c.tam,cant:c.cant,precio:gPrecio(c.tam)}});
+    const items=G.carro.map(c=>{const a=ST.arch.find(x=>x.id===c.id);return{archivo_id:c.id,nombre:a?a.nombre:'',tam:c.tam,cant:c.cant}});
     const nota=($('#gbn',dr)||{}).value||'';
     let ok=false;
-    try{const r=await api('/rest/v1/en_solicitudes',{method:'POST',body:{proyecto_id:ST.p.id,cliente:ST.perfil.nombre,items,cantidad:n,subtotal:sub,envio,total,nota:nota.slice(0,800)},headers:{Prefer:'return=minimal'}});ok=r.ok}catch(e){}
+    try{const r=await api('/rest/v1/en_solicitudes',{method:'POST',body:{proyecto_id:ST.p.id,cliente:ST.perfil.nombre,items,cantidad:n,subtotal:0,envio:0,total:0,nota:nota.slice(0,800)},headers:{Prefer:'return=minimal'}});ok=r.ok}catch(e){}
     if(ok){G.carro=[];gGuardaCarro();
       dr.querySelector('.bd').innerHTML='<div class="vacio" style="padding-top:50px"><div style="font:400 2.6rem/1 \'Bebas Neue\',Impact;letter-spacing:.05em;color:var(--g-ink)">¡Solicitud enviada!</div><p style="margin-top:12px">Ya le llegó a Faro. Te escribimos pronto para confirmar los tamaños y agendar la entrega.</p><div class="acts" style="margin-top:14px"><button class="btn2 p" data-x2>Seguir viendo mi galería</button></div></div>';
       dr.querySelector('[data-x2]').onclick=cierra;
     }else{
       be.disabled=false;be.textContent='ENVIAR SOLICITUD';
-      const resumen='Hola, quiero pedir impresiones de mi galería "'+ST.p.titulo+'":\n'+items.map(i=>i.cant+' × '+i.tam+' ('+i.nombre+')').join('\n')+'\nTotal aprox. Q'+total;
+      const resumen='Hola, quiero pedir impresiones de mi galería "'+ST.p.titulo+'":\n'+items.map(i=>i.cant+' × '+i.tam+' ('+i.nombre+')').join('\n')+'\n¿Me pueden cotizar?';
       toast('No se pudo enviar. Te abro WhatsApp con tu pedido.');window.open(WA+'?text='+encodeURIComponent(resumen),'_blank','noopener');
     }
   };
@@ -990,7 +987,7 @@ const GPASOS=[
   {s:'#gcodb',t:'Un regalo para ti',x:'Este regalo se queda aquí, a un lado. Tócalo cuando quieras para ver tu código de descuento y úsalo en tu próxima sesión.',pub:{t:'Promociones y contacto',x:'Aquí te dejamos nuestras promociones especiales y nuestro WhatsApp, por si necesitas una sesión.'}},
   {s:'#gdl',t:'Descarga en alta calidad',x:'Una por una o todas juntas en ZIP. Tú eliges el tamaño de cada descarga.'},
   {s:'.gph .gi',t:'Súbela a tu historia',x:'Toca el botón de Instagram de cualquier foto y se abre en tu teléfono, lista para publicar.',vista:true},
-  {s:'#gbolsa',t:'¿Las quieres impresas?',x:'Tenemos tienda. Toca la bolsita, elige tamaños y envía tu solicitud: te contactamos para agendar. Envío gratis desde '+GGRATIS+' impresiones.'}
+  {s:'#gbolsa',t:'¿Las quieres impresas?',x:'Tenemos tienda. Toca la bolsita, elige tamaños y envía tu solicitud: te contactamos para cotizarte y agendar.'}
 ];
 /* maqueta de «historia»: silueta sin rostro ni pelo, barra de progreso que avanza y botón de Instagram */
 const GHIST_BG='<svg class="hb" viewBox="0 0 62 110" aria-hidden="true"><defs><linearGradient id="ghg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b3b40"/><stop offset="1" stop-color="#1d1d20"/></linearGradient></defs><rect width="62" height="110" rx="6" fill="url(#ghg)"/><circle cx="31" cy="47" r="11" fill="#F5F2EE" opacity=".9"/><path d="M10 96c0-19 12-28 21-28s21 9 21 28z" fill="#F5F2EE" opacity=".9"/></svg>';
