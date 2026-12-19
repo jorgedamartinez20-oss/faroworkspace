@@ -163,7 +163,7 @@ async function vistaGaleria(){
     +'<button class="gb" id="gsal" aria-label="Salir">'+ic('out')+'<span class="t">Salir</span></button>')+'</header>'
    +'<nav class="gbm" id="gbm" aria-label="Acciones principales"><button class="gbm-d" id="gdlm" type="button">'+ic('dl')+'<span>Descargar las fotos</span></button>'+(G.pub?'':'<button class="gbm-l" id="glim" type="button" aria-label="Mis listas">'+ic('heart')+'<span class="cnt" id="glcm" hidden></span></button>')+'</nav>'
    +'<section class="gcov" id="gcv"></section>'
-   +'<section class="gmuro" id="gmu"><div class="in">'+(cfg.mensaje?'<p class="cab">'+esc(cfg.mensaje)+'</p>':'')+(G.pub?gPubFranja():'')+'<div id="gfl"></div><div id="gcuerpo"></div>'
+   +'<section class="gmuro" id="gmu"><div class="in">'+(G.pub?gPubFranja():'')+'<div id="gfl"></div><div id="gcuerpo"></div>'
    +(G.pub?'<div class="gfin" id="gfin"><span class="iso"></span><h2>Gracias por ser parte de esta historia</h2><p>Descarga las fotos que quieras y compártelas con quien quieras. Si te gustó, cuéntanos cómo fue.</p><div class="col"><button class="gbtn p big" id="gfdl" type="button">'+ic('dl')+' Descargar las fotos</button><button class="gbtn" id="gresb" type="button">'+ic('star')+' Dejar una reseña</button></div></div>'+gPubMarca()+'</div>':'<div class="gfin" id="gfin"><span class="iso"></span><h2>Gracias por dejarnos contar tu historia</h2><p>Guarda tus favoritas, compártelas con quien quieras y, si te gustó, cuéntanos cómo fue.</p><div class="col"><button class="gbtn p big" id="gfdl" type="button">'+ic('dl')+' Descargar mis fotos</button><button class="gbtn" id="gresb" type="button">'+ic('star')+' Dejar una reseña</button><button class="lnk" id="gprb" type="button">'+ic('bag')+' Pedir impresiones</button></div></div></div>')
    +'<div class="gcon" id="gcon" hidden></div>'
    +'<footer class="gpie">© '+new Date().getFullYear()+' Faro Studios · farostudios.net<br>Todos los derechos reservados</footer></section>'
@@ -287,7 +287,7 @@ function gNombreSaludo(){
 function gBienvenida(){
   return new Promise(res=>{
     const nom=gNombreSaludo();
-    const cuerpo=String(G.cfg.bienvenida||'').trim();
+    const cuerpo=String(G.cfg.mensaje||G.cfg.bienvenida||'').trim(); /* el mensaje que Faro escribe en el diseño ES la bienvenida */
     const parr=G.pub?'<p>Gracias por ser parte de este momento. Esta galería es compartida: todos pueden ver las fotos y descargar las que quieran, sin crear cuenta ni usar contraseña.</p><p>Antes de empezar, te mostramos en un minuto cómo moverte por ella.</p>'
       :cuerpo?cuerpo.split(/\n+/).map(t=>'<p>'+esc(t)+'</p>').join('')
       :'<p>Gracias por confiarnos un momento que te importa. Cuidamos cada foto como si fuera nuestra, y esperamos que al verlas vuelvas a sentir ese día.</p><p>Esta galería es tuya: guarda tus favoritas, descárgalas en alta calidad y compártelas con quien quieras.</p><p>Antes de empezar, te mostramos en un minuto cómo moverte por ella.</p>';

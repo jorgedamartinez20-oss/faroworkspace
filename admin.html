@@ -5981,7 +5981,7 @@ function enEditor(pid){
         el('div',{},el('span',{class:'lab'},'Tipografía'),fuentes),
         el('div',{class:'dg2'},f('eg-t','Título de la portada','text',cfg.titulo||p.titulo),f('eg-s','Subtítulo (lugar, tema)','text',cfg.subtitulo)),
         el('div',{class:'dg2'},f('eg-f','Fecha del evento','date',cfg.fecha),f('eg-n','Nombre en la bienvenida (ej. Anezka)','text',cfg.nombre)),
-        f('eg-m','Mensaje sobre el muro (opcional)','area',cfg.mensaje),
+        f('eg-m','Mensaje de bienvenida (opcional; si lo dejas vacío sale el de Faro)','area',cfg.mensaje),
         el('div',{class:'dg2'},f('eg-cod','Código de descuento (pestaña flotante; vacío = sin pestaña)','text',cfg.codigo||enGenCod()),f('eg-dsc','Descuento que da el código (%)','number',cfg.descuento||15)),
         el('div',{style:'display:flex;gap:8px;flex-wrap:wrap'},enBtn('Generar otro código','refresh',()=>{D.body.querySelector('#eg-cod').value=enGenCod()})),
         el('div',{},el('span',{class:'lab'},'Tipo de galería · antes de publicar'),accSeg,accInfo),
