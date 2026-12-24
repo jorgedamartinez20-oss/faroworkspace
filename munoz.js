@@ -2,7 +2,7 @@
    Para borrarlo: quitar este archivo, las líneas "munoz" de admin.html y el proyecto de Supabase. */
 window.FaroMunoz=(function(){
   const API='https://vxisnmcqslkoznffesfj.supabase.co/functions/v1/api';
-  const PUBLICO='https://munoz-awards.pages.dev';
+  const PUBLICO='https://munozawards.jorgedamartinez20.workers.dev';
   const ESTILOS={oro:['Balón de Oro','#07060a','#e8c45a','#fbf3dc'],noche:['Noche azul','#081230','#e8c45a','#f4f6ff'],marfil:['Marfil','#f6efe0','#8a5a00','#1f1a14'],fiesta:['Fiesta','#2b1166','#ffdd33','#ffffff']};
   const ESTADOS={preparando:'⏸️ Preparando (nadie puede votar)',ronda1:'🗳️ Ronda 1 abierta: nominaciones',ronda2:'🥇 Ronda 2 abierta: final entre 3',cerrada:'🔒 Votación cerrada'};
   let root,ctx,D=null,verRes=false,ocupado=false;
