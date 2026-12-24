@@ -213,6 +213,11 @@ p{margin:.8dvh 0}
 .tetoca{margin:1.2dvh 0;padding:1.4dvh 12px;border-radius:18px;border:1px solid var(--ac);background:var(--sel);box-shadow:0 14px 34px -16px var(--ac);animation:tetoca .8s both cubic-bezier(.2,1.4,.4,1)}
 .tetoca b{display:block;font-weight:400;font-size:clamp(21px,3.8dvh,30px);color:var(--ac2);line-height:1.2}.tetoca span{display:block;margin-top:4px;font-size:15px;color:var(--txt)}
 @keyframes tetoca{from{opacity:0;transform:scale(.7);filter:blur(8px)}}
+/* con 4 o 5 nominados: círculos más chicos para que quepan sin montarse */
+#app>.trio:has(.nomi:nth-child(4)){gap:.8dvh 8px}
+#app .trio:has(.nomi:nth-child(4)) .giro,#app .trio:has(.nomi:nth-child(4)) .giro .f{width:min(22vw,9dvh,108px);height:min(22vw,9dvh,108px)}
+#app .trio:has(.nomi:nth-child(4)) b{font-size:clamp(14px,2.2dvh,19px);line-height:1.1}
+#app:has(.trio .nomi:nth-child(4)) .tetoca{margin:.6dvh 0;padding:.8dvh 10px}
 </style>
 </head>
 <body data-e="oro">
