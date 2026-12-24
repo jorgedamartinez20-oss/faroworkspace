@@ -145,6 +145,65 @@ input{display:block;width:100%;max-width:220px;margin:13px auto 0;background:var
 .enviado svg{width:40px;height:40px;fill:none;stroke:var(--ac2);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;animation:palomita .8s .25s ease both}
 @keyframes pop{from{transform:scale(.2);opacity:0;filter:blur(10px)}}@keyframes palomita{from{stroke-dashoffset:60}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.conf{display:none}}
+
+/* ---------- una sola pantalla: la tarjeta llena el teléfono, sin desplazarse ---------- */
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{min-height:0}
+main{display:flex;flex-direction:column;width:100%;max-width:520px;height:100vh;height:100dvh;padding:calc(8px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom))}
+#app{flex:1;min-height:0;display:flex;flex-direction:column;padding:10px 12px 12px;border-radius:30px;overflow-x:hidden;overflow-y:auto;scrollbar-width:none}
+#app::-webkit-scrollbar{display:none}
+#app>*{flex:none;width:100%}
+#app>.raya{width:55px;margin:1.4dvh auto}
+#app>.tro{width:auto;height:min(92px,11dvh)}
+#app>.enviado{width:clamp(56px,9dvh,86px);height:clamp(56px,9dvh,86px);margin:1.6dvh auto 1dvh}
+#app>.carga{width:144px;margin:2dvh auto 0}
+.placa{margin-bottom:auto;padding:clamp(10px,1.8dvh,18px) 14px}
+.placa h1{font-size:clamp(28px,min(10vw,5.4dvh),44px)}
+.placa h2{font-size:clamp(20px,min(6.4vw,3.4dvh),30px)}
+.placa h2.largo{font-size:clamp(17px,min(5vw,2.5dvh),23px)}
+#app>:last-child:not(.link):not(.pie){margin-bottom:auto}
+p{margin:.8dvh 0}
+/* rejillas de personas: se reparten el espacio que queda */
+#app>.llena{flex:1 1 0;min-height:0;display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));grid-template-rows:repeat(var(--r),minmax(0,1fr));gap:4px;margin-top:1dvh;container-type:size}
+.llena>*{min-height:0;align-content:center;justify-items:center}
+.llena .f,.llena .cara .f{width:min(calc(100cqw / var(--c) - 14px),calc(100cqh / var(--r) - 26px),104px);height:auto;aspect-ratio:1;font-size:24px}
+.llena .cara{gap:4px}.llena .cara b{font-size:14px;line-height:1.15;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.llena .cara .hecho{margin-top:-2px;font-size:10px;line-height:1}
+.llena.sala>div{gap:3px}.sala.llena .off .n::after{content:none}.sala .off .n{color:#e5736d}
+#app:has(.elige)>.tro,#app:has(.elige)>.raya,#app:has(.enviado)>.tro,#app:has(.enviado)>.raya{display:none}
+#app:has(.sala)>.tro,#app:has(.sala)>.raya{display:none}
+.cuenta{font-size:clamp(30px,5dvh,44px);margin-top:1dvh}
+/* confirmar quién sos */
+.heroe{margin-top:1.5dvh;gap:1.2dvh}
+#app .heroe .f{width:min(52vw,24dvh,224px);height:min(52vw,24dvh,224px)}
+#app .heroe.medio .f{width:min(38vw,15dvh,150px);height:min(38vw,15dvh,150px)}
+#app .heroe b{font-size:clamp(26px,4.6dvh,38px)}
+/* votar */
+#app>.lista{flex:1 1 0;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:1.4dvh;margin-top:1dvh;padding:2px 4px}
+.lista .nom{flex:0 1 118px;min-height:58px;grid-template-columns:auto minmax(0,1fr) 28px;padding-top:0;padding-bottom:0}
+.lista .nom .f{width:min(82px,9.6dvh);height:min(82px,9.6dvh)}
+.lista .nom b{font-size:clamp(20px,3.4dvh,27px)}
+.lista .nom .marca{width:28px;height:28px}
+/* nominados */
+#app>.trio{flex:1 1 0;min-height:0;align-content:center;gap:2dvh 8px;margin-top:0}
+#app .nomi .giro,#app .nomi .giro .f{width:min(31vw,16dvh,136px);height:min(31vw,16dvh,136px)}
+.nomi b{font-size:clamp(17px,2.6dvh,21px)}
+/* podio */
+#app>h2{margin:.6dvh 0}
+#app>.podio{flex:1 1 0;min-height:0;align-content:center;margin-top:0}
+#app .podio .f{width:min(20vw,9dvh,76px);height:min(20vw,9dvh,76px)}
+#app .podio .l1 .f{width:min(28vw,13dvh,112px);height:min(28vw,13dvh,112px)}
+.podio em{height:6dvh}.podio .l2 em{height:9dvh}.podio .l1 em{height:13dvh}
+/* navegación: botón principal y enlace discreto, siempre abajo y dentro de la tarjeta */
+.go{min-height:56px;margin-top:1.4dvh;flex:none}
+.pie{position:static;margin-top:auto;padding:0;background:none}
+.pie>div{max-width:none}.pie .go{margin-top:.8dvh}
+.link{display:block;width:auto;margin:auto auto 0;min-height:42px;padding:8px 22px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:15px;color:var(--mut);text-decoration:none}
+#app>.link{width:auto;align-self:center;margin-top:auto}
+#app>.go+.link{margin-top:1.2dvh;margin-bottom:auto}
+#app>.link:has(+.pie){margin-top:0}
+.pie .link{margin:0;flex:none}
+@media (max-height:600px){#app>.tro{height:48px}.heroe.medio b{font-size:22px}.mut{font-size:13px;margin-top:2px}}
 </style>
 </head>
 <body data-e="oro">
@@ -170,9 +229,10 @@ function animar(){clearTimeout(tEntra);app.classList.remove('entra');void app.of
 const persona=id=>D.personas.find(p=>p.id===id);
 const cara=p=>'<span class="f">'+(p.foto?'<img src="'+esc(p.foto)+'" alt="">':esc(p.nombre[0].toUpperCase()))+'</span>';
 const enCirculo=(p,sel)=>'<button class="cara'+(sel?' on':'')+(p.unido?' dentro':'')+'" data-p="'+p.id+'" aria-pressed="'+!!sel+'">'+cara(p)+'<b>'+esc(p.nombre)+'</b>'+(p.unido?'<i class="hecho">✓ ya entró</i>':'')+'</button>';
+const medidas=()=>{const n=D.personas.length,c=n>9?4:3;return '--c:'+c+';--r:'+Math.ceil(n/c)};
 // Quién está y quién falta: los que llegan saltan una vez.
 function sala(ids,grupo){
-  return '<div class="sala">'+D.personas.map(p=>{const si=ids.includes(p.id),k=grupo+p.id,nuevo=si&&!vistos.has(k);if(si)vistos.add(k);else vistos.delete(k);
+  return '<div class="sala llena" style="'+medidas()+'">'+D.personas.map(p=>{const si=ids.includes(p.id),k=grupo+p.id,nuevo=si&&!vistos.has(k);if(si)vistos.add(k);else vistos.delete(k);
     return '<div class="'+(si?'ok':'')+(nuevo?' nuevo':'')+(p.unido&&p.conectado===false?' off':'')+'">'+cara(p)+'<span class="n">'+esc(p.nombre)+'</span></div>'}).join('')+'</div>';
 }
 function quienes(){const v=D.vivo;if(!v.votaron)return'';const n=v.votaron.length,f=D.personas.length-n;return '<div class="cuenta">'+n+' de '+D.personas.length+'</div><p class="mut">ya votaron'+(f?' · faltan '+f:'')+'</p>'+sala(v.votaron,'v'+v.cat.id)}
@@ -187,7 +247,7 @@ const pideCodigo=()=>D.config.pedir_codigo?'<p class="mut">Escribí tu código d
 function quienSos(){
   const p=yo&&persona(yo);
   return p?(volvio?'<p><b>¡Volviste! Tocá para seguir donde va la gala.</b></p>':'')+heroe(p,'medio')+pideCodigo()+'<button class="go" data-a="soyyo">Sí, entrar</button><button class="link" data-a="salir">No soy yo</button>'
-    :'<p><b>¿Quién sos?</b></p><div class="grid">'+D.personas.map(x=>enCirculo(x)).join('')+'</div>';
+    :'<p><b>¿Quién sos?</b></p><div class="grid llena elige" style="'+medidas()+'">'+D.personas.map(x=>enCirculo(x)).join('')+'</div>';
 }
 function podio(res){
   const top=[res[1],res[0],res[2]],espera={0:1.3,1:.7,2:.1};
@@ -254,6 +314,7 @@ function parchar(a,b){
 }
 function ver(){
   const c=D.config,v=D.vivo;document.body.dataset.e=c.estilo;
+  const meta=document.querySelector('meta[name=theme-color]');if(meta)meta.content=getComputedStyle(document.body).getPropertyValue('--bg2').trim();
   const html=pantalla();
   const e=[c.estado,v&&v.cat.id,v&&v.fase,v&&v.ya,adentro,yo,pend&&i,fin].join('|');
   if(e!==escena){escena=e;app.innerHTML=html;animar()}
