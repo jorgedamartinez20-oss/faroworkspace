@@ -3,7 +3,8 @@
 window.FaroMunoz=(function(){
   const API='https://vxisnmcqslkoznffesfj.supabase.co/functions/v1/api';
   const PUBLICO='https://munozawards.jorgedamartinez20.workers.dev';
-  const ESTILOS={oro:['Negro y oro','#0a0a0c','#cdae6a','#f5f1e8'],noche:['Noche azul','#080d1f','#cdae6a','#f5f1e8'],marfil:['Marfil','#f7f2e8','#8a6a24','#1d1913'],fiesta:['Fiesta','#1c0b3a','#f2cf5b','#ffffff']};
+  const ESTILOS={oro:['Pizarra y oro','#222830','#d6b36a','#f5f3ee','#343c49','#2e3540','#f4e2b0','#2b2212'],noche:['Azul medianoche y oro','#111a33','#d6b36a','#f5f3ee','#27365f','#1e2b4c','#f4e2b0','#2b2212'],marfil:['Esmeralda y champán','#0f2a27','#dcc38a','#f5f3ee','#21504a','#1a3f3a','#f6e7bf','#2b2212'],fiesta:['Ciruela y oro rosa','#261a2c','#e0a892','#f7f2f4','#4a3454','#3a2944','#f8d8c9','#321a12']};
+  const pintaEstilo=(el,k)=>{const e=ESTILOS[k]||ESTILOS.oro;['bg','ac','txt','bg2','card','ac2','on'].forEach((n,i)=>el.style.setProperty('--'+n,e[i+1]))};
   const ESTADOS={preparando:'⏸️ Preparando',ronda1:'🗳️ Nominaciones abiertas por enlace',envivo:'🔴 Gala en vivo',cerrada:'🏁 Gala terminada'};
   const FASES={espera:'Presentando nominados',votando:'Votación abierta',cerrada:'Votación cerrada',tercero:'Revelando el tercer lugar',ganador:'Ganador en pantalla'};
   const PASOS={espera:'Abrir votación',votando:'Cerrar votación',cerrada:'Mostrar tercer lugar',tercero:'Mostrar ganador',ganador:'Siguiente premio'};
@@ -35,22 +36,22 @@ window.FaroMunoz=(function(){
   .munm>.caja{background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:20px;padding:21px;width:min(560px,100%);display:grid;gap:13px;justify-items:center;text-align:center;margin:auto;box-shadow:0 30px 60px -30px rgba(0,0,0,.7)}
   .recorte{position:relative;width:min(78vw,320px);aspect-ratio:1;touch-action:none;cursor:grab;border-radius:13px;overflow:hidden;background:#000}.recorte canvas{width:100%;height:100%;display:block}.recorte:after{content:'';position:absolute;inset:0;border-radius:50%;border:3px solid #e8c45a;box-shadow:0 0 0 999px #000a;pointer-events:none}
 .mung{position:fixed;inset:0;z-index:9980;background:var(--bg)}
-.esc{container-type:size;position:relative;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--txt);font-family:Lato,sans-serif;text-align:center;--serif:'Cormorant Garamond',Georgia,serif}
+.esc{container-type:size;position:relative;width:100%;height:100%;overflow:hidden;background:var(--bg) linear-gradient(160deg,var(--bg2),var(--bg) 65%);color:var(--txt);font-family:Jost,system-ui,sans-serif;font-weight:300;text-align:center}
 .esc .dentro{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.2cqh;padding:3cqh 4cqw}
 .esc .dentro>*{animation:munSubir .8s var(--del) both}
-.esc .eye{font-size:min(1.5cqw,2.6cqh);font-weight:700;letter-spacing:.36em;text-transform:uppercase;color:var(--ac)}
-.esc h1{font:500 min(5.4cqw,9.6cqh)/1.08 var(--serif);margin:0;max-width:90cqw;color:var(--txt);text-wrap:balance}
-.esc h1.largo{font-size:min(3.8cqw,6.6cqh)}.esc h1.muylargo{font-size:min(2.8cqw,4.9cqh)}
-.esc h2{font:500 min(2.8cqw,4.9cqh)/1.2 var(--serif);margin:0;color:var(--txt)}
+.esc .eye{font-size:min(1.5cqw,2.6cqh);font-weight:500;letter-spacing:.36em;text-transform:uppercase;color:var(--ac)}
+.esc h1{font:300 min(4cqw,7.1cqh)/1.18 Jost,system-ui,sans-serif;margin:0;max-width:88cqw;text-wrap:balance;padding:1.8cqh 3.4cqw;border-radius:3cqh;color:var(--on);background:linear-gradient(135deg,var(--ac),var(--ac2) 48%,var(--ac));box-shadow:0 2.4cqh 5cqh -2.4cqh #0009,inset 0 1px 0 #fff8}
+.esc h1.largo{font-size:min(3cqw,5.3cqh)}.esc h1.muylargo{font-size:min(2.3cqw,4cqh)}
+.esc h2{font:300 min(2.8cqw,4.9cqh)/1.2 Jost,system-ui,sans-serif;margin:0;color:var(--txt)}
 .esc .raya{width:12cqw;height:1px;background:linear-gradient(90deg,transparent,var(--ac),transparent)}
 .esc .tro path,.mun-telon .tro path{fill:none;stroke:var(--ac);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .esc .tro{animation:munFlota 3.4s ease-in-out infinite;overflow:visible}
-.esc .noms{display:flex;gap:4cqw;justify-content:center;align-items:flex-start;width:100%;flex-wrap:wrap;animation:none}
-.esc .n{--d:min(17cqw,29cqh);width:var(--d);display:grid;justify-items:center;gap:1.6cqh;font:600 min(2.7cqw,4.6cqh)/1.1 var(--serif);animation:munSubir .9s cubic-bezier(.2,.9,.3,1) both}
-.esc.muchos .n{--d:min(12cqw,20cqh);font-size:min(2cqw,3.4cqh)}
+.esc .noms{display:flex;gap:2.4cqw;justify-content:center;align-items:flex-start;width:100%;flex-wrap:wrap;animation:none}
+.esc .n{--d:min(14cqw,24cqh);width:calc(var(--d) + 6cqh);display:grid;justify-items:center;align-content:start;gap:1.8cqh;padding:2.4cqh 0 1.8cqh;border-radius:3.4cqh;background:var(--card);border:1px solid #ffffff17;box-shadow:0 3cqh 5cqh -3cqh #000b,inset 0 1px 0 #ffffff12;font:300 min(2.6cqw,4.4cqh)/1.15 Jost,system-ui,sans-serif;animation:munSubir .9s cubic-bezier(.2,.9,.3,1) both}
+.esc.muchos .n{--d:min(10cqw,17cqh);font-size:min(2cqw,3.4cqh)}
 .esc .c{width:var(--d);height:var(--d);border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:calc(var(--d)/2.6);color:var(--ac);background:#ffffff0d;box-shadow:0 0 0 .25cqh var(--ac),0 3cqh 7cqh -2cqh #000a}
 .esc .c img{width:100%;height:100%;object-fit:cover}
-.esc .gana{--d:min(19cqw,32cqh);font-size:min(3.8cqw,6.6cqh);color:var(--ac)}.esc .gana .c{box-shadow:0 0 0 .4cqh var(--ac),0 0 0 1.4cqh var(--bg),0 0 0 1.6cqh #cdae6a55,0 0 10cqh -1cqh var(--ac);animation:munHalo 2.6s ease-in-out infinite}
+.esc .gana{--d:min(15cqw,25cqh);font-size:min(3.3cqw,5.8cqh);color:var(--ac2);border-color:var(--ac)}.esc .gana .c{box-shadow:0 0 0 .4cqh var(--ac),0 0 0 1.4cqh var(--card),0 0 0 1.6cqh #ffffff22,0 0 10cqh -1cqh var(--ac);animation:munHalo 2.6s ease-in-out infinite}
 .esc .quienes{display:flex;gap:.8cqw;justify-content:center;flex-wrap:wrap;max-width:82cqw}
 .esc .q{width:min(3.6cqw,6.2cqh);height:min(3.6cqw,6.2cqh);border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:min(1.5cqw,2.6cqh);background:#ffffff12;filter:grayscale(1);opacity:.28;transition:.6s}
 .esc .q img{width:100%;height:100%;object-fit:cover}.esc .q.ok{filter:none;opacity:1;box-shadow:0 0 0 .25cqh var(--ac);transform:scale(1.1)}
@@ -60,13 +61,13 @@ window.FaroMunoz=(function(){
 .esc .graf i{height:1.3cqh;border-radius:2cqh;background:#ffffff14;overflow:hidden}.esc .graf u{display:block;height:100%;background:var(--ac);animation:munCrece 1.6s calc(var(--del) + .5s) cubic-bezier(.2,.8,.2,1) both}
 .esc .res{display:grid;grid-template-columns:1fr 1fr;gap:1.4cqh 4cqw;font-size:min(2cqw,3.4cqh);text-align:left;max-width:90cqw}
 .esc .linea{width:18cqw;height:2px;background:#ffffff1c;overflow:hidden}.esc .linea i{display:block;width:40%;height:100%;background:var(--ac);animation:munCorre 1.4s cubic-bezier(.6,0,.3,1) infinite}
-.mun-telon{position:absolute;inset:0;z-index:3;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.5cqh;animation:munTelon var(--t) both;pointer-events:none}
-.mun-telon b{font:500 min(4cqw,7cqh) var(--serif)}
+.mun-telon{position:absolute;inset:0;z-index:3;background:linear-gradient(160deg,var(--bg2),var(--bg) 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.5cqh;animation:munTelon var(--t) both;pointer-events:none}
+.mun-telon b{font:200 min(4cqw,7cqh) Jost,system-ui,sans-serif}
 .mung .mandos{position:absolute;right:13px;bottom:13px;display:flex;gap:8px;opacity:.3;z-index:4}.mung .mandos:hover,.mung .mandos:focus-within{opacity:1}.mung .mandos button{font:inherit;padding:9px 16px;border-radius:999px;border:1px solid var(--ac);background:var(--bg);color:var(--txt);cursor:pointer}
 .munc{position:absolute;top:-4cqh;width:.55cqw;height:2cqh;border-radius:2px;background:var(--ac);animation:munCae 3.6s linear forwards;pointer-events:none}
-.vista{display:flex;flex-wrap:wrap;gap:13px;justify-content:center;align-items:flex-start;width:100%}.vista .izq{width:min(640px,100%);display:flex;flex-direction:column;align-items:stretch;gap:13px}.vista .tv{box-sizing:border-box;width:100%;flex:none;aspect-ratio:16/9;border:5px solid #000;border-radius:13px;overflow:hidden}.vista iframe{width:min(360px,100%);height:680px;border:5px solid #000;border-radius:32px;background:#0a0a0c}
+.vista{display:flex;flex-wrap:wrap;gap:13px;justify-content:center;align-items:flex-start;width:100%}.vista .izq{width:min(640px,100%);display:flex;flex-direction:column;align-items:stretch;gap:13px}.vista .tv{box-sizing:border-box;width:100%;flex:none;aspect-ratio:16/9;border:5px solid #000;border-radius:13px;overflow:hidden}.vista iframe{width:min(360px,100%);height:680px;border:5px solid #000;border-radius:32px;background:#222830}
 @keyframes munSubir{from{opacity:0;transform:translateY(3cqh)}}@keyframes munFlota{50%{transform:translateY(-1.5cqh)}}@keyframes munCrece{from{width:0}}
-@keyframes munHalo{50%{box-shadow:0 0 0 .4cqh var(--ac),0 0 0 1.4cqh var(--bg),0 0 0 1.6cqh var(--ac),0 0 14cqh 0 var(--ac)}}
+@keyframes munHalo{50%{box-shadow:0 0 0 .4cqh var(--ac),0 0 0 1.4cqh var(--card),0 0 0 1.6cqh var(--ac),0 0 14cqh 0 var(--ac)}}
 @keyframes munCorre{from{transform:translateX(-100%)}to{transform:translateX(260%)}}@keyframes munTelon{0%{opacity:0}12%,80%{opacity:1}100%{opacity:0;visibility:hidden}}
 @keyframes munCae{to{transform:translateY(112cqh) rotate(620deg);opacity:.3}}@media (prefers-reduced-motion:reduce){.esc *{animation:none!important}.munc,.mun-telon{display:none}}`;
   async function api(accion,extra){
@@ -244,7 +245,7 @@ window.FaroMunoz=(function(){
     const dentro=h('div',{class:'dentro'}),o=h('div',{class:'esc'},dentro);
     let firma='',antes='',relojes=[];
     o.ver=d=>{
-      const e=ESTILOS[d.estilo]||ESTILOS.oro;o.style.setProperty('--bg',e[1]);o.style.setProperty('--ac',e[2]);o.style.setProperty('--txt',e[3]);
+      pintaEstilo(o,d.estilo);
       const contar=()=>{const t=dentro.querySelector('.cuantos');if(t)t.textContent=d.votaron.length+' de '+d.gente.length+' ya votaron';dentro.querySelectorAll('.q').forEach(q=>q.classList.toggle('ok',d.votaron.includes(q.dataset.id)))};
       const f=JSON.stringify([d.titulo,d.estado,d.fase,d.cat&&[d.cat.id,d.cat.nombre],d.noms.map(p=>[p.id,p.nombre,p.foto]),d.ganadores.map(p=>p.id),d.fase==='ganador'||d.fase==='tercero'?d.res:0]);
       if(f===firma){contar();return}firma=f;
@@ -289,7 +290,7 @@ window.FaroMunoz=(function(){
     const tecla=ev=>{if(document.querySelector('.munm'))return;if(ev.key==='Escape')salir();else if(['ArrowRight',' ','Enter','PageDown'].includes(ev.key)){if(ev.target.closest&&ev.target.closest('.mandos'))return;ev.preventDefault();avanzar()}};
     const sig=h('button',{type:'button',onclick:()=>{avanzar();o.focus()}});
     o.append(h('div',{class:'mandos'},sig,h('button',{type:'button',onclick:salir},'Salir')));
-    const ver=()=>{const c=D.config,d=datosEscena(),e=ESTILOS[c.estilo]||ESTILOS.oro;o.style.setProperty('--bg',e[1]);o.style.setProperty('--ac',e[2]);o.style.setProperty('--txt',e[3]);esc.ver(d);sig.textContent=c.estado==='envivo'&&d.cat?paso(d):'Empezar la gala'};
+    const ver=()=>{const c=D.config,d=datosEscena(),_=pintaEstilo(o,c.estilo);esc.ver(d);sig.textContent=c.estado==='envivo'&&d.cat?paso(d):'Empezar la gala'};
     document.body.append(o);document.addEventListener('keydown',tecla);oyentes.add(ver);ver();seguir();o.focus();despierta();
     if(o.requestFullscreen)o.requestFullscreen().catch(()=>{});
   }
@@ -419,7 +420,7 @@ window.FaroMunoz=(function(){
   }
 
   async function iniciar(el,c){
-    ctx=c;if(!document.getElementById('mun-font'))document.head.append(h('link',{id:'mun-font',rel:'stylesheet',href:'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&display=swap'}));
+    ctx=c;if(!document.getElementById('mun-font'))document.head.append(h('link',{id:'mun-font',rel:'stylesheet',href:'https://fonts.googleapis.com/css2?family=Jost:wght@200;300;400;500&display=swap'}));
     if(!document.getElementById('mun-css'))document.head.append(h('style',{id:'mun-css'},css));
     el.textContent='';root=h('div',{class:'mun'});el.append(root);
     root.append(h('p',{class:'muted'},'Cargando…'));

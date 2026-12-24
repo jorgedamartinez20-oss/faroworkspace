@@ -4,26 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#0a0a0c">
+<meta name="theme-color" content="#222830">
 <title>Muñoz Awards 2026</title>
 <meta property="og:title" content="Muñoz Awards 2026">
 <meta property="og:description" content="Entrá a votar. La gala donde nadie se salva.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Lato:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@200;300;400;500&display=swap">
 <style>
-:root{--bg:#0a0a0c;--card:#141317;--sel:#1d1a13;--txt:#f5f1e8;--mut:#a7a093;--ac:#cdae6a;--ac2:#efdcae;--on:#17120a;--line:rgba(205,174,106,.22);--serif:'Cormorant Garamond',Georgia,serif}
-body[data-e=noche]{--bg:#080d1f;--card:#10172e;--sel:#182246;--line:rgba(205,174,106,.26)}
-body[data-e=marfil]{--bg:#f7f2e8;--card:#fffdf8;--sel:#f4e8cc;--txt:#1d1913;--mut:#6f6553;--ac:#8a6a24;--ac2:#b08c3c;--on:#fffdf8;--line:rgba(138,106,36,.25)}
-body[data-e=fiesta]{--bg:#1c0b3a;--card:#2a1454;--sel:#3b1d72;--ac:#f2cf5b;--ac2:#ffeaa0;--line:rgba(242,207,91,.3)}
+:root{--bg:#222830;--bg2:#343c49;--card:#2e3540;--card2:#3a4350;--sel:#4a4537;--txt:#f5f3ee;--mut:#bcc2cc;--ac:#d6b36a;--ac2:#f4e2b0;--on:#2b2212;--line:rgba(214,179,106,.28);--sans:'Jost',system-ui,sans-serif}
+body[data-e=noche]{--bg:#111a33;--bg2:#27365f;--card:#1e2b4c;--card2:#2a395f;--sel:#46425a}
+body[data-e=marfil]{--bg:#0f2a27;--bg2:#21504a;--card:#1a3f3a;--card2:#255049;--sel:#4a5338;--mut:#b9cfc8;--ac:#dcc38a;--ac2:#f6e7bf}
+body[data-e=fiesta]{--bg:#261a2c;--bg2:#4a3454;--card:#3a2944;--card2:#4a3655;--sel:#5d414d;--mut:#cfbdd4;--ac:#e0a892;--ac2:#f8d8c9;--on:#321a12;--line:rgba(224,168,146,.3)}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%}
-body{background:var(--bg);color:var(--txt);font:17px/1.5 Lato,system-ui,sans-serif;min-height:100vh;min-height:100dvh;text-align:center;overflow-x:hidden;touch-action:manipulation}
-main{max-width:460px;margin:0 auto;padding:calc(26px + env(safe-area-inset-top)) 20px calc(128px + env(safe-area-inset-bottom))}
+body{background:var(--bg) linear-gradient(165deg,var(--bg2),var(--bg) 62%) fixed;color:var(--txt);font:300 18px/1.5 var(--sans);min-height:100vh;min-height:100dvh;text-align:center;overflow-x:hidden;touch-action:manipulation}
+main{max-width:460px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 12px calc(122px + env(safe-area-inset-bottom))}
+#app{border:1px solid transparent;border-radius:32px;padding:14px 14px 20px;background:linear-gradient(180deg,var(--card),color-mix(in srgb,var(--card) 55%,var(--bg))) padding-box,linear-gradient(160deg,var(--ac2),rgba(255,255,255,.07) 28%,rgba(255,255,255,.05) 72%,var(--ac)) border-box;box-shadow:0 30px 60px -30px rgba(0,0,0,.55);min-height:calc(100dvh - 140px)}
+.placa{border-radius:22px;padding:18px 14px;margin-bottom:6px;color:var(--on);background:linear-gradient(135deg,var(--ac) 0%,var(--ac2) 48%,var(--ac) 100%);box-shadow:0 16px 30px -18px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.5)}
+.placa .eye{color:var(--on);opacity:.78}.placa h2{margin:6px 0 0;font-weight:400}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer}
-h1{font:500 clamp(36px,11vw,48px)/1.05 var(--serif);letter-spacing:.01em}
-h2{font:500 clamp(27px,8vw,34px)/1.15 var(--serif);margin:10px 0 6px;overflow-wrap:anywhere;text-wrap:balance}
-h2.largo{font-size:clamp(22px,6.2vw,26px)}
-.eye{font-size:11.5px;font-weight:700;letter-spacing:.34em;text-transform:uppercase;color:var(--ac);padding-left:.34em}
+h1{font:200 clamp(34px,10.5vw,46px)/1.1 var(--sans);letter-spacing:.02em;margin-top:4px}
+h2{font:300 clamp(26px,7.6vw,33px)/1.2 var(--sans);margin:10px 0 6px;overflow-wrap:anywhere;text-wrap:balance}
+h2.largo{font-size:clamp(21px,5.9vw,25px)}
+.eye{font-size:12.5px;font-weight:500;letter-spacing:.34em;text-transform:uppercase;color:var(--ac);padding-left:.34em}
 .mut{color:var(--mut);font-size:15px;margin-top:8px}
 p{margin:8px 0}
 .raya{width:55px;height:1px;margin:18px auto;background:linear-gradient(90deg,transparent,var(--ac),transparent)}
@@ -36,37 +39,37 @@ p{margin:8px 0}
 .carga{width:144px;height:2px;margin:21px auto 0;background:var(--line);overflow:hidden;border-radius:2px}
 .carga i{display:block;width:40%;height:100%;background:var(--ac2);animation:corre 1.4s cubic-bezier(.6,0,.3,1) infinite}
 @keyframes corre{from{transform:translateX(-100%)}to{transform:translateX(260%)}}
-#cortina{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;opacity:0;visibility:hidden;transition:opacity .45s,visibility .45s}
+#cortina{position:fixed;inset:0;z-index:20;background:linear-gradient(165deg,var(--bg2),var(--bg) 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;opacity:0;visibility:hidden;transition:opacity .45s,visibility .45s}
 #cortina.ver{opacity:1;visibility:visible;transition:opacity .25s}
-#cortina b{font:500 30px/1.2 var(--serif);margin-top:13px}
+#cortina b{font:200 31px/1.25 var(--sans);letter-spacing:.02em;margin-top:13px}
 .entra>*{animation:sube .75s cubic-bezier(.2,.8,.2,1) both}
 .entra>:nth-child(2){animation-delay:.07s}.entra>:nth-child(3){animation-delay:.14s}.entra>:nth-child(4){animation-delay:.21s}.entra>:nth-child(5){animation-delay:.28s}.entra>:nth-child(n+6){animation-delay:.35s}
 .entra .pie{animation:none}
 @keyframes sube{from{opacity:0;transform:translateY(18px)}}
 .lista{display:grid;gap:11px;margin-top:21px}
-.nom{display:grid;grid-template-columns:68px minmax(0,1fr) 26px;align-items:center;gap:15px;width:100%;text-align:left;padding:11px 16px 11px 11px;background:var(--card);border:1px solid var(--line);border-radius:22px;transition:transform .25s cubic-bezier(.2,1.5,.4,1),border-color .25s,background .25s,box-shadow .35s}
+.nom{display:grid;grid-template-columns:68px minmax(0,1fr) 26px;align-items:center;gap:15px;width:100%;text-align:left;padding:11px 16px 11px 11px;background:var(--card2);border:1px solid rgba(255,255,255,.09);border-radius:22px;box-shadow:0 12px 22px -16px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.06);transition:transform .25s cubic-bezier(.2,1.5,.4,1),border-color .25s,background .25s,box-shadow .35s}
 .nom:active{transform:scale(.975)}
-.nom b{font:600 24px/1.15 var(--serif);overflow-wrap:anywhere}
+.nom b{font:300 24px/1.2 var(--sans);overflow-wrap:anywhere}
 .nom .marca{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:14px;color:transparent;transition:.25s}
-.nom.on{border-color:var(--ac);background:var(--sel);box-shadow:0 12px 34px -18px var(--ac);transform:scale(1.015)}
+.nom.on{border-color:var(--ac);background:var(--sel);box-shadow:0 14px 34px -16px var(--ac),inset 0 0 0 1px var(--ac);transform:scale(1.015)}
 .nom.on .marca{background:var(--ac);border-color:var(--ac);color:var(--on)}
 .nom.yo{opacity:.42}
-.f{display:flex;align-items:center;justify-content:center;width:68px;height:68px;border-radius:50%;overflow:hidden;font:500 30px var(--serif);color:var(--ac);background:var(--sel);box-shadow:0 0 0 1px var(--line)}
+.f{display:flex;align-items:center;justify-content:center;width:68px;height:68px;border-radius:50%;overflow:hidden;font:200 32px var(--sans);color:var(--ac2);background:var(--sel);box-shadow:0 0 0 1px var(--line)}
 .f img{width:100%;height:100%;object-fit:cover;display:block}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 10px;margin-top:21px}
 .cara{background:none;border:0;min-width:0;display:grid;justify-items:center;gap:8px;align-content:start;transition:transform .2s}
 .cara:active{transform:scale(.95)}
 .cara .f{width:min(100%,92px);height:auto;aspect-ratio:1}
-.cara b{font-weight:400;font-size:14px;overflow-wrap:anywhere;line-height:1.3}
-.cara.on .f{box-shadow:0 0 0 2px var(--ac),0 0 0 6px var(--bg),0 0 0 7px var(--ac)}
-.cara.on b{color:var(--ac2);font-weight:700}
+.cara b{font-weight:300;font-size:15px;overflow-wrap:anywhere;line-height:1.3}
+.cara.on .f{box-shadow:0 0 0 2px var(--ac),0 0 0 6px var(--card),0 0 0 7px var(--ac)}
+.cara.on b{color:var(--ac2);font-weight:500}
 .heroe{margin:21px auto 0;display:grid;justify-items:center;gap:13px}
-.heroe .f{width:min(58vw,224px);height:min(58vw,224px);font-size:88px;box-shadow:0 0 0 2px var(--ac),0 0 0 9px var(--bg),0 0 0 10px var(--line),0 24px 60px -24px var(--ac)}
-.heroe b{font:600 36px/1.1 var(--serif)}
+.heroe .f{width:min(58vw,224px);height:min(58vw,224px);font-size:88px;box-shadow:0 0 0 2px var(--ac),0 0 0 9px var(--card),0 0 0 10px var(--line),0 24px 60px -24px var(--ac)}
+.heroe b{font:200 38px/1.15 var(--sans)}
 .heroe.medio .f{width:150px;height:150px;font-size:60px;box-shadow:0 0 0 2px var(--line)}
 .heroe.medio b{font-size:29px}
 .brilla .f{animation:halo 2.4s ease-in-out infinite}
-@keyframes halo{50%{box-shadow:0 0 0 2px var(--ac2),0 0 0 9px var(--bg),0 0 0 10px var(--ac),0 24px 80px -12px var(--ac)}}
+@keyframes halo{50%{box-shadow:0 0 0 2px var(--ac2),0 0 0 9px var(--card),0 0 0 10px var(--ac),0 24px 80px -12px var(--ac)}}
 .barras{display:grid;gap:13px;margin-top:26px;text-align:left}
 .barras div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;font-size:15px}
 .barras span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -75,9 +78,9 @@ p{margin:8px 0}
 @keyframes crece{from{width:0}}
 .conf{position:fixed;top:-14px;width:6px;height:13px;border-radius:2px;background:var(--ac);z-index:15;pointer-events:none;animation:cae 3.4s linear forwards}
 @keyframes cae{to{transform:translate3d(20px,108vh,0) rotate(620deg);opacity:.3}}
-.pie{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:21px 20px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 34%)}
+.pie{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:21px 26px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 45%)}
 .pie>div{max-width:420px;margin:0 auto;display:flex;gap:10px;align-items:center}
-.go{width:100%;min-height:56px;border:0;border-radius:999px;background:linear-gradient(115deg,var(--ac) 20%,var(--ac2) 45%,var(--ac) 70%);background-size:240% 100%;color:var(--on);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:14px;margin-top:18px;transition:transform .2s,opacity .25s;animation:destello 4s linear infinite}
+.go{width:100%;min-height:56px;border:0;border-radius:999px;background:linear-gradient(115deg,var(--ac) 20%,var(--ac2) 45%,var(--ac) 70%);background-size:240% 100%;color:var(--on);font-weight:500;letter-spacing:.16em;text-transform:uppercase;font-size:15px;box-shadow:0 14px 26px -16px rgba(0,0,0,.7);margin-top:18px;transition:transform .2s,opacity .25s;animation:destello 4s linear infinite}
 .go:active{transform:scale(.97)}
 .go:disabled{opacity:.3;animation:none}
 .pie .go{margin:0}
@@ -116,7 +119,7 @@ const cara=p=>'<span class="f">'+(p.foto?'<img src="'+esc(p.foto)+'" alt="">':es
 const enCirculo=(p,sel)=>'<button class="cara'+(sel?' on':'')+'" data-p="'+p.id+'" aria-pressed="'+!!sel+'">'+cara(p)+'<b>'+esc(p.nombre)+'</b></button>';
 const enFila=(p,sel,propio)=>'<button class="nom'+(sel?' on':'')+(propio?' yo':'')+'" data-p="'+p.id+'" aria-pressed="'+!!sel+'">'+cara(p)+'<b>'+esc(p.nombre)+'</b><span class="marca">✓</span></button>';
 const heroe=(p,cls)=>'<div class="heroe '+(cls||'')+'">'+cara(p)+'<b>'+esc(p.nombre)+'</b></div>';
-const cabeza=()=>trofeo(92)+'<div class="eye">La gala</div><h1>'+esc(D.config.titulo)+'</h1><div class="raya"></div>';
+const cabeza=()=>'<div class="placa"><div class="eye">La gala</div><h1>'+esc(D.config.titulo)+'</h1></div><div class="raya"></div>'+trofeo(92);
 const titulo=n=>'<h2'+(n.length>70?' class="largo"':'')+'>'+esc(n)+'</h2>';
 const aviso=()=>error?'<div class="error" role="alert">'+esc(error)+'</div>':'';
 const soyYo=()=>'<button class="link" data-a="salir">No soy '+esc(persona(yo).nombre)+'</button>';
@@ -132,7 +135,7 @@ function barras(lista){
   return '<div class="barras">'+lista.map(r=>{const p=persona(r.id);return p?'<div><span>'+esc(p.nombre)+'</span><b>'+r.votos+(r.votos===1?' voto':' votos')+'</b><i><u style="width:'+r.votos/max*100+'%"></u></i></div>':''}).join('')+'</div>';
 }
 function vivo(){
-  const v=D.vivo,marca='<div class="eye">Premio '+v.indice+' de '+v.total+'</div>'+titulo(v.cat.nombre);
+  const v=D.vivo,marca='<div class="placa"><div class="eye">Premio '+v.indice+' de '+v.total+'</div>'+titulo(v.cat.nombre)+'</div>';
   if(!adentro||!persona(yo))return cabeza()+'<p><b>La gala está en vivo</b></p>'+aviso()+quienSos();
   const noms=v.nominados.map(persona).filter(Boolean);
   if(v.fase==='espera')return marca+'<p class="mut">Los nominados son…</p><div class="lista">'+noms.map(p=>enFila(p,false)).join('')+'</div><div class="carga"><i></i></div><p class="mut">La votación abre en un momento</p>'+soyYo();
@@ -161,7 +164,7 @@ function pantalla(){
   }
   if(!pend.length)return cabeza()+'<h2>Ya votaste</h2><p class="mut">No te queda ninguna categoría pendiente.</p><button class="link" data-a="salir">Volver</button>';
   const k=D.categorias.find(x=>x.id===pend[i].id),ult=i===pend.length-1;
-  return '<div class="paso"><i style="width:'+(i+1)/pend.length*100+'%"></i></div><div class="eye">Nominaciones · '+(i+1)+' de '+pend.length+'</div>'+titulo(k.nombre)+aviso()+'<div class="grid">'+pend[i].opciones.map(id=>enCirculo(persona(id),votos[k.id]===id)).join('')+'</div>'+pie('<button class="link" data-a="atras" aria-label="Atrás">←</button><button class="go" data-a="sig"'+(votos[k.id]&&!ocupado?'':' disabled')+'>'+(ult?'Enviar mis votos':'Siguiente')+'</button>');
+  return '<div class="paso"><i style="width:'+(i+1)/pend.length*100+'%"></i></div><div class="placa"><div class="eye">Nominaciones · '+(i+1)+' de '+pend.length+'</div>'+titulo(k.nombre)+'</div>'+aviso()+'<div class="grid">'+pend[i].opciones.map(id=>enCirculo(persona(id),votos[k.id]===id)).join('')+'</div>'+pie('<button class="link" data-a="atras" aria-label="Atrás">←</button><button class="go" data-a="sig"'+(votos[k.id]&&!ocupado?'':' disabled')+'>'+(ult?'Enviar mis votos':'Siguiente')+'</button>');
 }
 function ver(){
   const c=D.config,v=D.vivo;document.body.dataset.e=c.estilo;
