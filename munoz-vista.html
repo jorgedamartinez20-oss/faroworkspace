@@ -110,7 +110,9 @@ button{position:relative}
 .barras i{grid-column:1/-1;height:6px;border-radius:6px;background:var(--line);overflow:hidden}
 .barras u{display:block;height:100%;background:linear-gradient(90deg,var(--ac),var(--ac2));border-radius:6px;animation:crece 1.3s .5s cubic-bezier(.2,.8,.2,1) both}
 @keyframes crece{from{width:0}}
-.conf{position:fixed;top:-14px;width:6px;height:15px;filter:blur(.7px);border-radius:2px;background:var(--ac);z-index:15;pointer-events:none;animation:cae 3.4s linear forwards}
+.conf{position:fixed;top:-14px;width:6px;height:15px;filter:blur(.7px);border-radius:2px;background:var(--ac);z-index:15;pointer-events:none;animation:cae 3.4s linear both}
+.conf:nth-of-type(3n){width:11px;height:9px}.conf.canon{top:100%;animation:canon 3.2s cubic-bezier(.15,.7,.45,1) both}
+@keyframes canon{0%{transform:translate(0,0) rotate(0)}45%{transform:translate(var(--x),var(--y)) rotate(420deg);opacity:1}100%{transform:translate(calc(var(--x)*1.25),60px) rotate(960deg);opacity:0}}
 @keyframes cae{to{transform:translate3d(20px,108vh,0) rotate(620deg);opacity:.3}}
 .pie{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:21px 26px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 45%)}
 .pie>div{max-width:420px;margin:0 auto;display:flex;gap:10px;align-items:center}
@@ -218,7 +220,19 @@ function ver(){
   const e=[c.estado,v&&v.cat.id,v&&v.fase,v&&v.ya,adentro,yo,pend&&i,fin].join('|');
   if(e!==escena){escena=e;animar()}
 }
-function confeti(){for(let n=0;n<46;n++){const s=document.createElement('span');s.className='conf';s.style.cssText='left:'+Math.random()*100+'%;animation-delay:'+Math.random()*1.6+'s;opacity:'+(.5+Math.random()*.5);document.body.append(s);setTimeout(()=>s.remove(),5200)}}
+// Cañones desde abajo y tres lluvias; una vez por premio.
+let celebrado='';
+function confeti(){
+  const tonos=['var(--ac)','var(--ac)','var(--ac2)','#fff','#ff8fab','#7ee0c3','#8fb8ff'],azar=(x,y)=>x+Math.random()*(y-x);
+  const papel=(cls,css,fin)=>{const s=document.createElement('span');s.className=cls;s.style.cssText='background:'+tonos[Math.floor(azar(0,tonos.length))]+';'+css;document.body.append(s);setTimeout(()=>s.remove(),fin*1000)};
+  for(let n=0;n<70;n++){const izq=n%2,w=azar(0,.35);papel('conf canon',(izq?'left:0;':'right:0;')+'--x:'+(izq?'':'-')+azar(12,85)+'vw;--y:-'+azar(40,100)+'vh;animation-delay:'+w+'s',w+3.4)}
+  for(let n=0;n<120;n++){const w=.4+Math.floor(n/40)*1.8+azar(0,1.6);papel('conf','left:'+azar(0,100)+'%;animation-delay:'+w+'s;animation-duration:'+azar(2.6,4)+'s',w+4.2)}
+  if(navigator.vibrate)navigator.vibrate([60,60,120]);
+}
+function celebrar(v,ms){
+  if(!v||v.fase!=='ganador'||!v.ganadores.length){celebrado='';return}
+  if(celebrado===v.cat.id)return;celebrado=v.cat.id;setTimeout(confeti,ms);
+}
 function salir(){yo=null;codigo='';pend=null;i=0;votos={};error='';fin=false;adentro=false;elegido=null;guardado.quitar()}
 const pedir=()=>api({accion:'publico',votante:adentro?yo:undefined});
 const huella=d=>JSON.stringify([d.config,d.vivo,d.personas,d.categorias]);
@@ -233,8 +247,8 @@ function recibir(d){
     let [t,ms]=empieza?['La gala comienza',1800]:TELON[ahora.fase]||TELON.espera;
     if(ahora.fase==='tercero'&&ahora.revelado&&ahora.revelado.lugar===2)t='Y en segundo lugar…';
     abrirCortina(t);ver();cerrarCortina(ms);
-    if(ahora.fase==='ganador'&&ahora.ganadores.length)setTimeout(confeti,ms);
-  }else{ver();if(cort.classList.contains('ver')&&!ocupado&&!tCort)cerrarCortina(700)}
+    celebrar(ahora,ms);
+  }else{celebrar(ahora,900);ver();if(cort.classList.contains('ver')&&!ocupado&&!tCort)cerrarCortina(700)}
 }
 async function cargar(){
   try{const d=await pedir();if(!yo){const g=guardado.leer();if(g.yo&&d.personas.some(p=>p.id===g.yo)){yo=g.yo;codigo=g.codigo||'';adentro=true;try{await api({accion:'unirse',votante:yo,codigo})}catch(e){}return recibir(await pedir())}}firma='';recibir(d)}
