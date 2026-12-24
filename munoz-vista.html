@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Muñoz Awards 2026</title>
+<meta property="og:title" content="🏆 Muñoz Awards 2026">
+<meta property="og:description" content="Entrá a votar. La gala donde nadie se salva.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap">
+<style>
+:root{--bg:#07060a;--card:#15120d;--txt:#fbf3dc;--mut:#c9b98a;--ac:#e8c45a;--ac2:#fff0b8;--on:#1b1400;--line:#5b4a22}
+body[data-e=noche]{--bg:#081230;--card:#122049;--txt:#f4f6ff;--mut:#b9c4ee;--line:#3a4d8f}
+body[data-e=marfil]{--bg:#f6efe0;--card:#fffaf0;--txt:#1f1a14;--mut:#6d5f48;--ac:#8a5a00;--ac2:#b27c10;--on:#fff;--line:#d8c9a8}
+body[data-e=fiesta]{--bg:#2b1166;--card:#43208f;--txt:#fff;--mut:#d9ccff;--ac:#ffdd33;--ac2:#fff29a;--on:#231000;--line:#7a52d1}
+*{box-sizing:border-box;margin:0;padding:0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+body{background:var(--bg) radial-gradient(rgba(150,130,90,.16) 1px,transparent 1.5px);background-size:21px 21px;color:var(--txt);font:18px/1.45 Lato,sans-serif;min-height:100vh;text-align:center}
+main{max-width:520px;margin:0 auto;padding:21px 16px 110px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+h1{font-size:47px;line-height:1.1;text-transform:uppercase;letter-spacing:.05em;background:linear-gradient(180deg,var(--ac2),var(--ac));-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:29px;line-height:1.2;color:var(--ac);margin:8px 0 21px}
+p{margin:8px 0}.mut{color:var(--mut)}
+.big{font-size:76px;line-height:1.2;margin:13px 0}
+.linea{width:89px;height:2px;margin:21px auto;background:var(--ac)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:13px 0}
+.p{background:none;border:0;padding:4px 0 8px;min-width:0}
+.p .f{display:flex;align-items:center;justify-content:center;width:100%;max-width:120px;margin:0 auto 8px;aspect-ratio:1/1;border-radius:50%;overflow:hidden;font-size:42px;font-weight:700;color:var(--ac);background:var(--card);border:3px solid var(--line);box-shadow:0 5px 13px #0006;transition:transform .2s}
+.p img{width:100%;height:100%;object-fit:cover;display:block}
+.p.on .f{border-color:var(--ac);box-shadow:0 0 0 4px var(--ac),0 8px 21px #0008;transform:scale(1.06)}
+.p.on b{color:var(--ac)}
+.p b{display:block;font-weight:700;overflow-wrap:anywhere;line-height:1.25}
+.p:disabled{cursor:default}
+.p.yo{opacity:.45}
+.duo{display:flex;flex-wrap:wrap;justify-content:center;gap:13px;margin:13px 0}.duo .p{width:calc(50% - 13px);max-width:170px}
+.gana .p{width:234px;max-width:80%}.gana .p .f{max-width:234px;border-color:var(--ac);box-shadow:0 0 55px var(--ac);font-size:89px}.gana .p b{font-size:29px;color:var(--ac)}
+@keyframes entra{from{opacity:0;transform:translateY(21px) scale(.85)}}.anima .p{animation:entra .6s ease-out both}
+@keyframes late{50%{transform:scale(1.08)}}.late{animation:late 1.2s ease-in-out infinite}
+.go{width:100%;background:linear-gradient(180deg,var(--ac2),var(--ac));color:var(--on);border:0;border-radius:13px;padding:14px;font-weight:700;margin-top:8px}
+.go:disabled{opacity:.35}
+.link{background:none;border:0;color:var(--mut);padding:13px}
+.fijo{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:8px 16px calc(8px + env(safe-area-inset-bottom))}
+.fijo>div{max-width:520px;margin:0 auto;display:flex;gap:8px;align-items:center}
+.fijo .go{margin:0}
+.bar{height:8px;background:var(--card);border-radius:9px;overflow:hidden;margin-bottom:13px}
+.bar i{display:block;height:100%;background:var(--ac)}
+input{width:100%;background:var(--card);border:1px solid var(--line);border-radius:13px;padding:14px;text-align:center;font-size:29px;letter-spacing:.3em}
+.error{background:#8b1a2a;color:#fff;border-radius:13px;padding:13px;margin:13px 0}
+</style>
+</head>
+<body data-e="oro">
+<main id="app"><p class="mut">Cargando la gala…</p></main>
+<script>
+const API='https://vxisnmcqslkoznffesfj.supabase.co/functions/v1/api';
+const app=document.getElementById('app');
+let D=null,yo=null,codigo='',pend=null,i=0,votos={},error='',ocupado=false,fin=false,elegido=null,adentro=false,firma='';
+const VISTA=/[?&]vista=1/.test(location.search)&&parent!==window;
+const guardado={leer(){try{return JSON.parse(localStorage.getItem('mun_yo'))||{}}catch(e){return{}}},poner(){if(VISTA)return;try{localStorage.setItem('mun_yo',JSON.stringify({yo,codigo}))}catch(e){}},quitar(){if(VISTA)return;try{localStorage.removeItem('mun_yo')}catch(e){}}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+async function api(body){
+  let r;try{r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}catch(e){throw new Error('Sin conexión. Revisá tu internet.')}
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Algo falló. Intentá otra vez.');return j;
+}
+const persona=id=>D.personas.find(p=>p.id===id);
+const tarjeta=(p,sel,extra)=>'<button class="p'+(sel?' on':'')+(extra||'')+'" data-p="'+p.id+'" aria-pressed="'+!!sel+'"><span class="f">'+(p.foto?'<img src="'+esc(p.foto)+'" alt="">':esc(p.nombre[0].toUpperCase()))+'</span><b>'+esc(p.nombre)+'</b></button>';
+const cabeza=()=>'<div class="big">🏆</div><h1>'+esc(D.config.titulo)+'</h1><div class="linea"></div>';
+const aviso=()=>error?'<div class="error" role="alert">'+esc(error)+'</div>':'';
+const soyYo=()=>'<button class="link" data-a="salir">No soy '+esc(persona(yo).nombre)+'</button>';
+function quienSos(titulo){
+  const p=yo&&persona(yo);
+  return p?'<h2>'+esc(p.nombre)+'</h2><div class="gana">'+tarjeta(p)+'</div>'+(D.config.pedir_codigo?'<p>Escribí tu código de 4 números</p><input id="cod" inputmode="numeric" maxlength="4" autocomplete="off" value="'+esc(codigo)+'">':'<p>¿Sos vos?</p>')+'<button class="go" data-a="soyyo">'+(ocupado?'Entrando…':'Sí, entrar')+'</button><button class="link" data-a="salir">← No soy yo</button>'
+    :'<h2>'+titulo+'</h2><div class="grid">'+D.personas.map(x=>tarjeta(x)).join('')+'</div>';
+}
+function vivo(){
+  const v=D.vivo,marca='<p class="mut">Premio '+v.indice+' de '+v.total+'</p><div class="big">'+esc(v.cat.emoji)+'</div><h2>'+esc(v.cat.nombre)+'</h2>';
+  if(!adentro||!persona(yo)){app.innerHTML=cabeza()+'<p><b>La gala está en vivo 🔴</b></p>'+aviso()+quienSos('¿Quién sos?');return}
+  const noms=v.nominados.map(persona).filter(Boolean);
+  if(v.fase==='espera')app.innerHTML=marca+'<p><b>Los nominados son…</b></p><div class="duo anima">'+noms.map(p=>tarjeta(p)).join('')+'</div><p class="mut late">Mirá la pantalla 👀</p>'+soyYo();
+  else if(v.fase==='votando'){
+    if(v.ya)app.innerHTML=marca+'<div class="big">✅</div><p><b>Voto enviado</b></p><p class="mut">Esperá el resultado en la pantalla.</p>'+soyYo();
+    else app.innerHTML=marca+'<p><b class="late">¡A votar!</b></p>'+aviso()+'<div class="duo">'+noms.map(p=>tarjeta(p,elegido===p.id,p.id===yo?' yo':'')).join('')+'</div>'+(noms.some(p=>p.id===yo)?'<p class="mut">Estás nominado: no podés votar por vos.</p>':'')+'<button class="go" data-a="votarvivo"'+(elegido&&!ocupado?'':' disabled')+'>'+(ocupado?'Enviando…':'Votar')+'</button>'+soyYo();
+  }else if(v.fase==='cerrada')app.innerHTML=marca+'<div class="big late">🥁</div><p><b>Votación cerrada</b></p><p class="mut">¿Quién ganará?</p>'+soyYo();
+  else app.innerHTML=marca+(v.ganadores.length?'<p><b>'+(v.ganadores.length>1?'¡Empate!':'Y el premio es para…')+'</b></p><div class="gana anima">'+v.ganadores.map(persona).filter(Boolean).map(p=>tarjeta(p)).join('')+'</div><div class="big">🏆</div>':'<p>Nadie votó en este premio.</p>')+soyYo();
+}
+function ver(){
+  const c=D.config;document.body.dataset.e=c.estilo;
+  if(c.estado==='envivo'&&D.vivo)return vivo();
+  if(c.estado==='preparando'){app.innerHTML=cabeza()+'<p>La alfombra roja se está preparando.</p><p class="mut">Volvé en un ratito.</p><button class="go" data-a="recargar">Actualizar</button>';return}
+  if(c.estado==='cerrada'){app.innerHTML=cabeza()+'<p>Las votaciones cerraron.</p><p class="mut">Los ganadores se revelan en la gala. 🤫</p>';return}
+  const ronda='Nominaciones';
+  if(fin){app.innerHTML=cabeza()+'<h2>¡Listo, '+esc(persona(yo).nombre)+'!</h2><p>Tu voto es secreto. Nos vemos en la gala. 🎉</p><button class="link" data-a="salir">Que vote otra persona</button>';return}
+  if(!pend){
+    const p=yo&&persona(yo);
+    app.innerHTML=cabeza()+'<p><b>'+ronda+'</b></p>'+(c.cierre?'<p class="mut">Cierra: '+new Date(c.cierre).toLocaleString('es-GT',{weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit'})+'</p>':'')+aviso()+
+    (p?'<h2>'+esc(p.nombre)+'</h2>'+(c.pedir_codigo?'<p>Escribí tu código de 4 números</p><input id="cod" inputmode="numeric" maxlength="4" autocomplete="off" value="'+esc(codigo)+'">':'<p>¿Sos vos? Solo se vota una vez.</p>')+'<button class="go" data-a="entrar">'+(ocupado?'Entrando…':'Empezar a votar')+'</button><button class="link" data-a="salir">← No soy yo</button>'
+      :'<h2>¿Quién sos?</h2><div class="grid">'+D.personas.map(x=>tarjeta(x)).join('')+'</div>');return}
+  if(!pend.length){app.innerHTML=cabeza()+'<h2>Ya votaste</h2><p>No te queda ninguna categoría pendiente.</p><button class="link" data-a="salir">Volver</button>';return}
+  const k=D.categorias.find(x=>x.id===pend[i].id),ult=i===pend.length-1;
+  app.innerHTML='<div class="bar"><i style="width:'+(i+1)/pend.length*100+'%"></i></div><p class="mut">'+ronda+' · '+(i+1)+' de '+pend.length+'</p><div class="big">'+esc(k.emoji)+'</div><h2>'+esc(k.nombre)+'</h2>'+aviso()+'<div class="grid">'+pend[i].opciones.map(id=>tarjeta(persona(id),votos[k.id]===id)).join('')+'</div><div class="fijo"><div><button class="link" data-a="atras">←</button><button class="go" data-a="sig"'+(votos[k.id]&&!ocupado?'':' disabled')+'>'+(ocupado?'Enviando…':ult?'Enviar mis votos':'Siguiente')+'</button></div></div>';
+}
+function salir(){yo=null;codigo='';pend=null;i=0;votos={};error='';fin=false;adentro=false;elegido=null;guardado.quitar()}
+const pedir=()=>api({accion:'publico',votante:adentro?yo:undefined});
+const huella=d=>JSON.stringify([d.config,d.vivo,d.personas,d.categorias]);
+function recibir(d){
+  if(D&&D.vivo&&(!d.vivo||d.vivo.cat.id!==D.vivo.cat.id||d.vivo.fase!==D.vivo.fase)){elegido=null;error='';scrollTo(0,0)}
+  D=d;firma=huella(d);ver();
+}
+async function cargar(){
+  try{const d=await pedir();if(!yo){const g=guardado.leer();if(g.yo&&d.personas.some(p=>p.id===g.yo)){yo=g.yo;codigo=g.codigo||'';adentro=true;return recibir(await pedir())}}recibir(d)}
+  catch(e){app.innerHTML='<p class="error">'+esc(e.message)+'</p><button class="go" data-a="recargar">Reintentar</button>'}
+}
+// Sigue la gala: quien se sale y vuelve cae en lo que se esté votando.
+async function seguir(){
+  if(!VISTA&&D&&!pend&&!ocupado&&!document.hidden){
+    try{const d=await pedir();if(!ocupado&&!pend&&huella(d)!==firma)recibir(d)}catch(e){}
+  }
+  setTimeout(seguir,D&&D.config.estado==='envivo'?2500:6000);
+}
+app.addEventListener('click',async ev=>{
+  const b=ev.target.closest('button');if(!b||ocupado)return;const a=b.dataset.a;let arriba=true;
+  if(b.dataset.p){
+    if(D.config.estado==='envivo'&&adentro){if(D.vivo.fase!=='votando'||D.vivo.ya||b.dataset.p===yo)return;elegido=b.dataset.p;error='';arriba=false}
+    else if(!pend){yo=b.dataset.p;error=''}else{votos[pend[i].id]=b.dataset.p;error='';arriba=false}}
+  else if(a==='soyyo'){
+    codigo=document.getElementById('cod')?.value||'';ocupado=true;error='';ver();
+    try{if(!VISTA)await api({accion:'entrar',votante:yo,codigo});adentro=true;guardado.poner();if(!VISTA)D=await pedir()}catch(e){error=e.message}
+    ocupado=false}
+  else if(a==='votarvivo'){
+    if(VISTA){parent.postMessage({tipo:'mun-voto',votante:yo,nominado:elegido},location.origin);D.vivo.ya=true}
+    else{ocupado=true;error='';ver();
+      try{await api({accion:'votar_vivo',votante:yo,codigo,cat:D.vivo.cat.id,nominado:elegido});D.vivo.ya=true;firma=huella(D)}catch(e){error=e.message;try{D=await pedir()}catch(_){}}
+      ocupado=false}}
+  else if(a==='recargar'){await cargar();return}
+  else if(a==='salir'){salir();await cargar();return}
+  else if(a==='atras'){if(i>0)i--;else{pend=null;votos={}}}
+  else if(a==='entrar'){
+    codigo=document.getElementById('cod')?.value||'';ocupado=true;error='';ver();
+    try{D=await api({accion:'publico'});pend=(await api({accion:'entrar',votante:yo,codigo})).pendientes;i=0;votos={}}catch(e){error=e.message}
+    ocupado=false}
+  else if(a==='sig'){
+    if(i<pend.length-1)i++;else{ocupado=true;error='';ver();
+      try{await api({accion:'votar',votante:yo,codigo,votos});fin=true;pend=null}catch(e){error=e.message}
+      ocupado=false}}
+  const y=scrollY;ver();scrollTo(0,arriba?0:y);
+});
+if(VISTA){
+  addEventListener('message',ev=>{if(ev.origin!==location.origin||!ev.data||ev.data.tipo!=='mun')return;
+    if(ev.data.yo!==yo){yo=ev.data.yo;adentro=!!yo;elegido=null}recibir(ev.data.D)});
+  parent.postMessage({tipo:'mun-lista'},location.origin);
+}else{cargar().then(seguir)}
+</script>
+</body>
+</html>
