@@ -32,25 +32,59 @@ p{margin:8px 0}
 .raya{width:55px;height:1px;margin:18px auto;background:linear-gradient(90deg,transparent,var(--ac),transparent)}
 .tro{display:block;margin:0 auto 8px;overflow:visible}
 .tro path{fill:none;stroke:var(--ac);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:400}
-.flota{animation:flota 3.4s ease-in-out infinite}
-.flota path{animation:traza 2.2s ease both}
-@keyframes flota{50%{transform:translateY(-8px)}}
+.tro .copa{fill:rgba(214,179,106,.14)}
+.tro .chispa{fill:var(--ac2);stroke:none;transform-box:fill-box;transform-origin:center;opacity:0;animation:chispa 2.4s ease-in-out infinite}
+.entra .flota,#cortina .flota{animation:entraTrofeo 1.1s cubic-bezier(.2,1.5,.4,1) both,flota 3.4s 1.1s ease-in-out infinite}
+.flota{animation:flota 3.4s ease-in-out infinite;filter:drop-shadow(0 8px 14px rgba(0,0,0,.35))}
+.entra .flota path:not(.chispa),#cortina .flota path:not(.chispa){animation:traza 1.8s ease both}
+@keyframes entraTrofeo{0%{opacity:0;transform:translateY(40px) scale(.4,.7);filter:blur(12px)}55%{opacity:1;transform:translateY(-10px) scale(1.1,.94);filter:blur(1px)}78%{transform:translateY(2px) scale(.97,1.03)}100%{transform:none;filter:blur(0)}}
+@keyframes flota{25%{transform:translateY(-7px) rotate(-4deg)}50%{transform:translateY(-2px) rotate(0)}75%{transform:translateY(-8px) rotate(4deg)}}
+@keyframes chispa{0%,100%{opacity:0;transform:scale(.2) rotate(0)}45%{opacity:1;transform:scale(1.15) rotate(90deg)}}
 @keyframes traza{from{stroke-dashoffset:400}}
 .carga{width:144px;height:2px;margin:21px auto 0;background:var(--line);overflow:hidden;border-radius:2px}
 .carga i{display:block;width:40%;height:100%;background:var(--ac2);animation:corre 1.4s cubic-bezier(.6,0,.3,1) infinite}
 @keyframes corre{from{transform:translateX(-100%)}to{transform:translateX(260%)}}
+.brillo{font-weight:400;background:linear-gradient(100deg,var(--mut) 35%,#fff 48%,var(--ac2) 54%,var(--mut) 67%) 0 0/260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:brillo 2.8s linear infinite}
+@keyframes brillo{from{background-position:110% 0}to{background-position:-50% 0}}
+.sala{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px 6px;margin-top:14px}
+.sala>div{display:grid;justify-items:center;gap:5px;font-size:13px;line-height:1.2;color:var(--mut);min-width:0;transition:opacity .5s}
+.sala span.n{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sala .f{width:54px;height:54px;font-size:22px;filter:grayscale(1);opacity:.35;transition:.5s}
+.sala .ok{color:var(--txt)}.sala .ok .f{filter:none;opacity:1;box-shadow:0 0 0 2px var(--ac)}
+.sala .nuevo .f{animation:salta .8s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes salta{0%{transform:scale(.3) translateY(24px);filter:blur(8px)}55%{transform:scale(1.18) translateY(-6px);filter:blur(1px)}100%{transform:none;filter:blur(0)}}
+.cuenta{font-size:44px;font-weight:200;line-height:1;margin-top:18px;color:var(--ac2)}
+.cara .hecho{font-style:normal;font-size:11px;color:var(--ac);margin-top:-5px}.cara.dentro .f{opacity:.5}
+.podio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;align-items:end;margin-top:20px}
+.podio>div{display:grid;justify-items:center;gap:6px;min-width:0}
+.entra .podio>div{animation:podio 1s cubic-bezier(.2,1.35,.4,1) both}
+.podio .f{width:72px;height:72px;font-size:30px;box-shadow:0 0 0 2px var(--line)}
+.podio b{font-weight:300;font-size:17px;line-height:1.2;overflow-wrap:anywhere}
+.podio small{font-size:13px;color:var(--mut)}
+.podio em{font-style:normal;font-weight:200;font-size:30px;width:100%;height:54px;display:flex;align-items:center;justify-content:center;border-radius:14px 14px 4px 4px;background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);color:var(--ac2)}
+.podio .l2 em{height:80px}
+.podio .l1 .f{width:104px;height:104px;font-size:42px;box-shadow:0 0 0 2px var(--ac2),0 0 0 7px var(--card),0 0 0 8px var(--ac),0 18px 44px -14px var(--ac);animation:halo1 2.4s 2s ease-in-out infinite}
+.podio .l1 b{font-size:22px;color:var(--ac2)}
+.podio .l1 em{height:112px;font-size:44px;color:var(--on);background:linear-gradient(135deg,var(--ac),var(--ac2) 48%,var(--ac));border:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 16px 30px -18px var(--ac)}
+@keyframes podio{0%{opacity:0;transform:translateY(120px) scaleY(1.25);filter:blur(14px)}60%{opacity:1;transform:translateY(-12px) scaleY(.96);filter:blur(1px)}80%{transform:translateY(3px)}100%{transform:none;filter:blur(0)}}
+@keyframes halo1{50%{transform:scale(1.06)}}
+button{position:relative}
+.nom,.go{overflow:hidden}
+.onda{position:absolute;border-radius:50%;background:rgba(255,255,255,.35);transform:scale(0);animation:onda .6s ease-out forwards;pointer-events:none}
+@keyframes onda{to{transform:scale(2.6);opacity:0}}
 #cortina{position:fixed;inset:0;z-index:20;background:linear-gradient(165deg,var(--bg2),var(--bg) 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;opacity:0;visibility:hidden;transition:opacity .45s,visibility .45s}
 #cortina.ver{opacity:1;visibility:visible;transition:opacity .25s}
 #cortina b{font:200 31px/1.25 var(--sans);letter-spacing:.02em;margin-top:13px}
-.entra>*{animation:sube .75s cubic-bezier(.2,.8,.2,1) both}
+.entra>:not(.podio){animation:sube .8s cubic-bezier(.2,1.25,.35,1) both}
 .entra>:nth-child(2){animation-delay:.07s}.entra>:nth-child(3){animation-delay:.14s}.entra>:nth-child(4){animation-delay:.21s}.entra>:nth-child(5){animation-delay:.28s}.entra>:nth-child(n+6){animation-delay:.35s}
 .entra .pie{animation:none}
-@keyframes sube{from{opacity:0;transform:translateY(18px)}}
+@keyframes sube{0%{opacity:0;transform:translateY(46px) scale(.95);filter:blur(10px)}60%{opacity:1;filter:blur(1px)}100%{filter:blur(0)}}
 .lista{display:grid;gap:11px;margin-top:21px}
 .nom{display:grid;grid-template-columns:68px minmax(0,1fr) 26px;align-items:center;gap:15px;width:100%;text-align:left;padding:11px 16px 11px 11px;background:var(--card2);border:1px solid rgba(255,255,255,.09);border-radius:22px;box-shadow:0 12px 22px -16px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.06);transition:transform .25s cubic-bezier(.2,1.5,.4,1),border-color .25s,background .25s,box-shadow .35s}
 .nom:active{transform:scale(.975)}
 .nom b{font:300 24px/1.2 var(--sans);overflow-wrap:anywhere}
 .nom .marca{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:14px;color:transparent;transition:.25s}
+.nom.on .f{animation:salta .6s cubic-bezier(.2,1.5,.4,1)}
 .nom.on{border-color:var(--ac);background:var(--sel);box-shadow:0 14px 34px -16px var(--ac),inset 0 0 0 1px var(--ac);transform:scale(1.015)}
 .nom.on .marca{background:var(--ac);border-color:var(--ac);color:var(--on)}
 .nom.yo{opacity:.42}
@@ -76,7 +110,7 @@ p{margin:8px 0}
 .barras i{grid-column:1/-1;height:6px;border-radius:6px;background:var(--line);overflow:hidden}
 .barras u{display:block;height:100%;background:linear-gradient(90deg,var(--ac),var(--ac2));border-radius:6px;animation:crece 1.3s .5s cubic-bezier(.2,.8,.2,1) both}
 @keyframes crece{from{width:0}}
-.conf{position:fixed;top:-14px;width:6px;height:13px;border-radius:2px;background:var(--ac);z-index:15;pointer-events:none;animation:cae 3.4s linear forwards}
+.conf{position:fixed;top:-14px;width:6px;height:15px;filter:blur(.7px);border-radius:2px;background:var(--ac);z-index:15;pointer-events:none;animation:cae 3.4s linear forwards}
 @keyframes cae{to{transform:translate3d(20px,108vh,0) rotate(620deg);opacity:.3}}
 .pie{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:21px 26px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 45%)}
 .pie>div{max-width:420px;margin:0 auto;display:flex;gap:10px;align-items:center}
@@ -91,7 +125,7 @@ input{display:block;width:100%;max-width:220px;margin:13px auto 0;background:var
 .error{border:1px solid #b4384a;background:#3a1119;color:#fff;border-radius:16px;padding:13px;margin:16px 0}
 .enviado{width:86px;height:86px;margin:26px auto 16px;border-radius:50%;border:1px solid var(--ac);display:flex;align-items:center;justify-content:center;animation:pop .7s cubic-bezier(.2,1.6,.4,1) both}
 .enviado svg{width:40px;height:40px;fill:none;stroke:var(--ac2);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;animation:palomita .8s .25s ease both}
-@keyframes pop{from{transform:scale(.4);opacity:0}}@keyframes palomita{from{stroke-dashoffset:60}}
+@keyframes pop{from{transform:scale(.2);opacity:0;filter:blur(10px)}}@keyframes palomita{from{stroke-dashoffset:60}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.conf{display:none}}
 </style>
 </head>
@@ -101,6 +135,7 @@ input{display:block;width:100%;max-width:220px;margin:13px auto 0;background:var
 <script>
 const API='https://vxisnmcqslkoznffesfj.supabase.co/functions/v1/api';
 const app=document.getElementById('app'),cort=document.getElementById('cortina');
+const vistos=new Set();
 let D=null,yo=null,codigo='',pend=null,i=0,votos={},error='',ocupado=false,fin=false,elegido=null,adentro=false,firma='',escena='',tCort=0,tEntra=0;
 const VISTA=/[?&]vista=1/.test(location.search)&&parent!==window;
 const guardado={leer(){try{return JSON.parse(localStorage.getItem('mun_yo'))||{}}catch(e){return{}}},poner(){if(VISTA)return;try{localStorage.setItem('mun_yo',JSON.stringify({yo,codigo}))}catch(e){}},quitar(){if(VISTA)return;try{localStorage.removeItem('mun_yo')}catch(e){}}};
@@ -110,13 +145,19 @@ async function api(body){
   let r;try{r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({v:2},body))})}catch(e){throw new Error('Sin conexión. Revisá tu internet.')}
   const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Algo falló. Intentá otra vez.');return j;
 }
-const trofeo=(n,cls)=>'<svg class="tro '+(cls||'flota')+'" width="'+n+'" height="'+n+'" viewBox="0 0 96 96" aria-hidden="true"><path d="M28 14h40v18c0 14-9 24-20 24S28 46 28 32V14z"/><path d="M28 20H16v5c0 10 6 16 15 17M68 20h12v5c0 10-6 16-15 17"/><path d="M48 56v14M38 82h20l-3-12H41l-3 12zM30 82h36"/><path d="M48 24l3 6 6 1-4.5 4 1 6-5.500-3-5.500 3 1-6-4.500-4 6-1z"/></svg>';
-function abrirCortina(texto){clearTimeout(tCort);cort.innerHTML=trofeo(110)+'<b>'+esc(texto)+'</b><div class="carga"><i></i></div>';cort.classList.add('ver')}
-function cerrarCortina(ms){clearTimeout(tCort);tCort=setTimeout(()=>{cort.classList.remove('ver');animar()},ms||0)}
-function animar(){clearTimeout(tEntra);app.classList.remove('entra');void app.offsetWidth;app.classList.add('entra');tEntra=setTimeout(()=>app.classList.remove('entra'),1600)}
+const trofeo=(n,cls)=>'<svg class="tro '+(cls||'flota')+'" width="'+n+'" height="'+n+'" viewBox="0 0 96 96" aria-hidden="true"><path class="copa" d="M28 14h40v18c0 14-9 24-20 24S28 46 28 32V14z"/><path d="M28 20H16v5c0 10 6 16 15 17M68 20h12v5c0 10-6 16-15 17"/><path d="M48 56v14M38 82h20l-3-12H41l-3 12zM30 82h36"/><path d="M48 24l3 6 6 1-4.5 4 1 6-5.5-3-5.5 3 1-6-4.5-4 6-1z"/>'+[[10,10,1],[86,8,.8],[90,52,.55],[8,56,.65]].map((c,i)=>'<g transform="translate('+c[0]+' '+c[1]+') scale('+c[2]+')"><path class="chispa" style="animation-delay:'+i*.55+'s" d="M0-8L2-2 8 0 2 2 0 8-2 2-8 0-2-2z"/></g>').join('')+'</svg>';
+function abrirCortina(texto){clearTimeout(tCort);tCort=0;cort.innerHTML=trofeo(110)+'<b>'+esc(texto)+'</b><div class="carga"><i></i></div>';cort.classList.add('ver')}
+function cerrarCortina(ms){clearTimeout(tCort);tCort=setTimeout(()=>{tCort=0;cort.classList.remove('ver');animar()},ms||0)}
+function animar(){clearTimeout(tEntra);app.classList.remove('entra');void app.offsetWidth;app.classList.add('entra');tEntra=setTimeout(()=>app.classList.remove('entra'),2600)}
 const persona=id=>D.personas.find(p=>p.id===id);
 const cara=p=>'<span class="f">'+(p.foto?'<img src="'+esc(p.foto)+'" alt="">':esc(p.nombre[0].toUpperCase()))+'</span>';
-const enCirculo=(p,sel)=>'<button class="cara'+(sel?' on':'')+'" data-p="'+p.id+'" aria-pressed="'+!!sel+'">'+cara(p)+'<b>'+esc(p.nombre)+'</b></button>';
+const enCirculo=(p,sel)=>'<button class="cara'+(sel?' on':'')+(p.unido?' dentro':'')+'" data-p="'+p.id+'" aria-pressed="'+!!sel+'">'+cara(p)+'<b>'+esc(p.nombre)+'</b>'+(p.unido?'<i class="hecho">✓ ya entró</i>':'')+'</button>';
+// Quién está y quién falta: los que llegan saltan una vez.
+function sala(ids,grupo){
+  return '<div class="sala">'+D.personas.map(p=>{const si=ids.includes(p.id),k=grupo+p.id,nuevo=si&&!vistos.has(k);if(si)vistos.add(k);else vistos.delete(k);
+    return '<div class="'+(si?'ok':'')+(nuevo?' nuevo':'')+'">'+cara(p)+'<span class="n">'+esc(p.nombre)+'</span></div>'}).join('')+'</div>';
+}
+function quienes(){const v=D.vivo;if(!v.votaron)return'';const n=v.votaron.length,f=D.personas.length-n;return '<div class="cuenta">'+n+' de '+D.personas.length+'</div><p class="mut">ya votaron'+(f?' · faltan '+f:'')+'</p>'+sala(v.votaron,'v'+v.cat.id)}
 const enFila=(p,sel,propio)=>'<button class="nom'+(sel?' on':'')+(propio?' yo':'')+'" data-p="'+p.id+'" aria-pressed="'+!!sel+'">'+cara(p)+'<b>'+esc(p.nombre)+'</b><span class="marca">✓</span></button>';
 const heroe=(p,cls)=>'<div class="heroe '+(cls||'')+'">'+cara(p)+'<b>'+esc(p.nombre)+'</b></div>';
 const cabeza=()=>'<div class="placa"><div class="eye">La gala</div><h1>'+esc(D.config.titulo)+'</h1></div><div class="raya"></div>'+trofeo(92);
@@ -124,36 +165,41 @@ const titulo=n=>'<h2'+(n.length>70?' class="largo"':'')+'>'+esc(n)+'</h2>';
 const aviso=()=>error?'<div class="error" role="alert">'+esc(error)+'</div>':'';
 const soyYo=()=>'<button class="link" data-a="salir">No soy '+esc(persona(yo).nombre)+'</button>';
 const pie=h=>'<div class="pie"><div>'+h+'</div></div>';
-const pideCodigo=()=>D.config.pedir_codigo?'<p class="mut">Escribí tu código de 4 números</p><input id="cod" inputmode="numeric" maxlength="4" autocomplete="off" value="'+esc(codigo)+'">':'<p class="mut">¿Sos vos?</p>';
+const pideCodigo=()=>D.config.pedir_codigo?'<p class="mut">Escribí tu código de 4 números</p><input id="cod" inputmode="numeric" maxlength="4" autocomplete="off" value="'+esc(codigo)+'">':'<p class="mut brillo">¿Sos vos?</p>';
 function quienSos(){
   const p=yo&&persona(yo);
   return p?heroe(p,'medio')+pideCodigo()+'<button class="go" data-a="soyyo">Sí, entrar</button><button class="link" data-a="salir">No soy yo</button>'
     :'<p><b>¿Quién sos?</b></p><div class="grid">'+D.personas.map(x=>enCirculo(x)).join('')+'</div>';
 }
-function barras(lista){
-  const max=Math.max(1,...lista.map(r=>r.votos));
-  return '<div class="barras">'+lista.map(r=>{const p=persona(r.id);return p?'<div><span>'+esc(p.nombre)+'</span><b>'+r.votos+(r.votos===1?' voto':' votos')+'</b><i><u style="width:'+r.votos/max*100+'%"></u></i></div>':''}).join('')+'</div>';
+function podio(res){
+  const top=[res[1],res[0],res[2]],espera={0:1.3,1:.7,2:.1};
+  return '<div class="podio">'+top.map((r,i)=>{const p=r&&persona(r.id);if(!p)return'<span></span>';const orden=i===1?0:i===0?1:2;
+    return '<div class="l'+Math.min(r.lugar,3)+'" style="animation-delay:'+espera[orden]+'s">'+cara(p)+'<b>'+esc(p.nombre)+'</b><small>'+r.votos+(r.votos===1?' voto':' votos')+'</small><em>'+r.lugar+'</em></div>'}).join('')+'</div>';
 }
 function vivo(){
   const v=D.vivo,marca='<div class="placa"><div class="eye">Premio '+v.indice+' de '+v.total+'</div>'+titulo(v.cat.nombre)+'</div>';
   if(!adentro||!persona(yo))return cabeza()+'<p><b>La gala está en vivo</b></p>'+aviso()+quienSos();
   const noms=v.nominados.map(persona).filter(Boolean);
-  if(v.fase==='espera')return marca+'<p class="mut">Los nominados son…</p><div class="lista">'+noms.map(p=>enFila(p,false)).join('')+'</div><div class="carga"><i></i></div><p class="mut">La votación abre en un momento</p>'+soyYo();
+  if(v.fase==='espera')return marca+'<p class="mut">Los nominados son…</p><div class="lista">'+noms.map(p=>enFila(p,false)).join('')+'</div><div class="carga"><i></i></div><p class="mut brillo">La votación abre en un momento</p>'+soyYo();
   if(v.fase==='votando'){
-    if(v.ya)return marca+'<div class="enviado"><svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></div><h2>Tu voto fue enviado</h2><p class="mut">Esperá los resultados.</p><div class="raya"></div>'+trofeo(84)+'<div class="carga"><i></i></div>'+soyYo();
-    return marca+'<p class="mut">Elegí a uno</p>'+aviso()+'<div class="lista">'+noms.map(p=>enFila(p,elegido===p.id,p.id===yo)).join('')+'</div>'+(noms.some(p=>p.id===yo)?'<p class="mut">Estás nominado: no podés votar por vos.</p>':'')+soyYo()+pie('<button class="go" data-a="votarvivo"'+(elegido&&!ocupado?'':' disabled')+'>Enviar mi voto</button>');
+    if(v.ya)return marca+'<div class="enviado"><svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></div><h2>Tu voto fue enviado</h2><p class="mut brillo">Esperá los resultados.</p><div class="raya"></div>'+trofeo(84)+quienes()+soyYo();
+    return marca+'<p class="mut">Elegí a uno</p>'+aviso()+'<div class="lista">'+noms.map(p=>enFila(p,elegido===p.id,p.id===yo)).join('')+'</div>'+(noms.some(p=>p.id===yo)?'<p class="mut">Estás nominado: no podés votar por vos.</p>':'')+(v.votaron&&v.votaron.length?'<p class="mut">'+v.votaron.length+' de '+D.personas.length+' ya votaron</p>':'')+soyYo()+pie('<button class="go" data-a="votarvivo"'+(elegido&&!ocupado?'':' disabled')+'>Enviar mi voto</button>');
   }
-  if(v.fase==='cerrada')return marca+'<div class="raya"></div>'+trofeo(128)+'<h2>Votación cerrada</h2><p class="mut">Contando los votos…</p><div class="carga"><i></i></div>'+soyYo();
+  if(v.fase==='cerrada')return marca+'<div class="raya"></div>'+trofeo(128)+'<h2>Votación cerrada</h2><p class="mut brillo">Contando los votos…</p><div class="carga"><i></i></div>'+soyYo();
   if(v.fase==='tercero'&&v.revelado){
     const r=v.revelado;
-    return marca+'<div class="raya"></div><div class="eye">'+(r.lugar===3?'Tercer':'Segundo')+' lugar</div>'+r.ids.map(persona).filter(Boolean).map(p=>heroe(p,'medio')).join('')+'<p class="mut">'+r.votos+(r.votos===1?' voto':' votos')+'</p><div class="carga"><i></i></div><p class="mut">Falta el ganador…</p>'+soyYo();
+    return marca+'<div class="raya"></div><div class="eye">'+(r.lugar===3?'Tercer':'Segundo')+' lugar</div>'+r.ids.map(persona).filter(Boolean).map(p=>heroe(p,'medio')).join('')+'<p class="mut">'+r.votos+(r.votos===1?' voto':' votos')+'</p><div class="carga"><i></i></div><p class="mut brillo">Falta el ganador…</p>'+soyYo();
   }
-  return marca+(v.ganadores.length?'<div class="raya"></div><div class="eye">'+(v.ganadores.length>1?'Empate':'Ganador del premio')+'</div>'+v.ganadores.map(persona).filter(Boolean).map(p=>heroe(p,v.ganadores.length>1?'medio':'brilla')).join('')+barras(v.resultados||[]):'<div class="raya"></div>'+trofeo(100)+'<p>Nadie votó en este premio.</p>')+soyYo();
+  return marca+(v.ganadores.length?'<div class="raya"></div><div class="eye">'+(v.ganadores.length>1?'Empate':'Ganador del premio')+'</div>'+'<h2>'+v.ganadores.map(persona).filter(Boolean).map(p=>esc(p.nombre)).join(' y ')+'</h2>'+podio(v.resultados||[]):'<div class="raya"></div>'+trofeo(100)+'<p>Nadie votó en este premio.</p>')+soyYo();
 }
 function pantalla(){
   const c=D.config;
   if(c.estado==='envivo'&&D.vivo)return vivo();
-  if(c.estado==='preparando')return cabeza()+'<p>La alfombra roja se está preparando.</p><p class="mut">Esta pantalla cambia sola cuando empiece.</p><div class="carga"><i></i></div>';
+  if(c.estado==='preparando'){
+    if(!adentro||!persona(yo))return cabeza()+aviso()+quienSos();
+    const ids=D.personas.filter(p=>p.unido).map(p=>p.id);
+    return '<div class="placa"><div class="eye">Sala de espera</div><h2>¡Ya estás dentro, '+esc(persona(yo).nombre)+'!</h2></div>'+trofeo(84)+'<p class="brillo">Esperando que empiece la gala…</p><div class="cuenta">'+ids.length+' de '+D.personas.length+'</div><p class="mut">en la sala</p>'+sala(ids,'s')+soyYo();
+  }
   if(c.estado==='cerrada')return cabeza()+'<h2>Gracias por votar</h2><p class="mut">Las votaciones cerraron.</p>';
   if(fin)return cabeza()+'<h2>¡Listo, '+esc(persona(yo).nombre)+'!</h2><p>Tu voto fue enviado.</p><p class="mut">Nos vemos en la gala.</p><button class="link" data-a="salir">Que vote otra persona</button>';
   if(!pend){
@@ -188,10 +234,10 @@ function recibir(d){
     if(ahora.fase==='tercero'&&ahora.revelado&&ahora.revelado.lugar===2)t='Y en segundo lugar…';
     abrirCortina(t);ver();cerrarCortina(ms);
     if(ahora.fase==='ganador'&&ahora.ganadores.length)setTimeout(confeti,ms);
-  }else{ver();if(cort.classList.contains('ver')&&!ocupado)cerrarCortina(700)}
+  }else{ver();if(cort.classList.contains('ver')&&!ocupado&&!tCort)cerrarCortina(700)}
 }
 async function cargar(){
-  try{const d=await pedir();if(!yo){const g=guardado.leer();if(g.yo&&d.personas.some(p=>p.id===g.yo)){yo=g.yo;codigo=g.codigo||'';adentro=true;return recibir(await pedir())}}firma='';recibir(d)}
+  try{const d=await pedir();if(!yo){const g=guardado.leer();if(g.yo&&d.personas.some(p=>p.id===g.yo)){yo=g.yo;codigo=g.codigo||'';adentro=true;try{await api({accion:'unirse',votante:yo,codigo})}catch(e){}return recibir(await pedir())}}firma='';recibir(d)}
   catch(e){app.innerHTML='<p class="error">'+esc(e.message)+'</p><button class="go" data-a="recargar">Reintentar</button>';cerrarCortina()}
 }
 // Sigue la gala: quien se sale y vuelve cae en lo que se esté votando.
@@ -199,7 +245,7 @@ async function seguir(){
   if(!VISTA&&D&&!pend&&!ocupado&&!document.hidden){
     try{const d=await pedir();if(!ocupado&&!pend&&huella(d)!==firma)recibir(d)}catch(e){}
   }
-  setTimeout(seguir,D&&D.config.estado==='envivo'?2000:5000);
+  setTimeout(seguir,D&&['envivo','preparando'].includes(D.config.estado)?2000:5000);
 }
 // Cortina con trofeo mientras el servidor responde (mínimo un instante para que se vea).
 async function conCortina(texto,tarea){
@@ -207,6 +253,12 @@ async function conCortina(texto,tarea){
   try{await tarea()}catch(e){error=e.message}
   await espera(Math.max(0,1100-(Date.now()-t)));ocupado=false;
 }
+app.addEventListener('pointerdown',ev=>{
+  const b=ev.target.closest('.nom,.go');if(!b||b.disabled)return;
+  const c=b.getBoundingClientRect(),s=document.createElement('span'),d=Math.max(c.width,c.height);s.className='onda';
+  s.style.cssText='width:'+d+'px;height:'+d+'px;left:'+(ev.clientX-c.left-d/2)+'px;top:'+(ev.clientY-c.top-d/2)+'px';b.append(s);setTimeout(()=>s.remove(),650);
+  if(navigator.vibrate)navigator.vibrate(12);
+});
 app.addEventListener('click',async ev=>{
   const b=ev.target.closest('button');if(!b||ocupado)return;const a=b.dataset.a;let arriba=true,telon=false;
   if(b.dataset.p){
@@ -214,7 +266,7 @@ app.addEventListener('click',async ev=>{
     else if(!pend){yo=b.dataset.p;error=''}else{votos[pend[i].id]=b.dataset.p;error='';arriba=false}}
   else if(a==='soyyo'){
     codigo=document.getElementById('cod')?.value||'';telon=true;
-    await conCortina('Entrando a la gala',async()=>{if(!VISTA)await api({accion:'entrar',votante:yo,codigo});adentro=true;guardado.poner();if(!VISTA)D=await pedir()})}
+    await conCortina('Entrando a la gala',async()=>{if(!VISTA)await api({accion:'unirse',votante:yo,codigo});adentro=true;guardado.poner();if(!VISTA){D=await pedir();firma=huella(D)}})}
   else if(a==='votarvivo'){
     telon=true;
     await conCortina('Enviando tu voto',async()=>{
@@ -222,7 +274,7 @@ app.addEventListener('click',async ev=>{
       try{await api({accion:'votar_vivo',votante:yo,codigo,cat:D.vivo.cat.id,nominado:elegido});D.vivo.ya=true}catch(e){try{D=await pedir()}catch(_){}throw e}});
     firma=huella(D)}
   else if(a==='recargar'){abrirCortina('Cargando');await cargar();return}
-  else if(a==='salir'){salir();D=null;abrirCortina('Un momento');await cargar();return}
+  else if(a==='salir'){if(adentro&&!VISTA){try{await api({accion:'desunirse',votante:yo,codigo})}catch(e){}}salir();D=null;abrirCortina('Un momento');await cargar();return}
   else if(a==='atras'){if(i>0)i--;else{pend=null;votos={}}}
   else if(a==='entrar'){
     codigo=document.getElementById('cod')?.value||'';telon=true;
