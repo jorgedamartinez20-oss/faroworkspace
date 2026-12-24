@@ -204,6 +204,12 @@ p{margin:.8dvh 0}
 #app>.link:has(+.pie){margin-top:0}
 .pie .link{margin:0;flex:none}
 @media (max-height:600px){#app>.tro{height:48px}.heroe.medio b{font-size:22px}.mut{font-size:13px;margin-top:2px}}
+#app>.palmares{display:grid;gap:10px;margin-top:8px}
+.gan{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px 12px;padding:12px;border-radius:20px;background:var(--card2);border:1px solid var(--line);text-align:left}
+.gan .f{width:56px;height:56px;font-size:24px}.gan b{display:block;font-weight:400;font-size:21px}.gan small{color:var(--ac);font-size:13px}
+.gan ul{grid-column:1/-1;list-style:none;display:grid;gap:5px}.gan li{font-size:15px;line-height:1.35;color:var(--mut);padding-top:5px;border-top:1px solid var(--line)}
+#app>.sinp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 6px;margin-top:8px}
+.sinp>div{display:grid;justify-items:center;gap:4px;font-size:13px;color:var(--mut);min-width:0}.sinp .f{width:52px;height:52px;font-size:22px}
 </style>
 </head>
 <body data-e="oro">
@@ -279,6 +285,15 @@ function vivo(){
   }
   return marca+(v.ganadores.length?'<div class="raya"></div><div class="eye">'+(v.ganadores.length>1?'Empate':'Ganador del premio')+'</div>'+'<h2>'+v.ganadores.map(persona).filter(Boolean).map(p=>esc(p.nombre)).join(' y ')+'</h2>'+podio(v.resultados||[]):'<div class="raya"></div>'+trofeo(100)+'<p>Nadie votó en este premio.</p>')+soyYo();
 }
+// Resumen final: quién se llevó qué, quién quedó sin premio y la despedida.
+function resumen(){
+  const de={};(D.resumen||[]).forEach(r=>r.ids.forEach(id=>(de[id]=de[id]||[]).push(r.nombre)));
+  const con=D.personas.filter(p=>de[p.id]).sort((a,b)=>de[b.id].length-de[a.id].length||a.nombre.localeCompare(b.nombre)),sin=D.personas.filter(p=>!de[p.id]);
+  return '<div class="placa"><div class="eye">Resumen de la gala</div><h2>'+esc(D.config.titulo)+'</h2></div>'+
+    (con.length?'<p class="eye">Los más premiados</p><div class="palmares">'+con.map(p=>'<div class="gan">'+cara(p)+'<div><b>'+esc(p.nombre)+'</b><small>'+de[p.id].length+(de[p.id].length===1?' premio':' premios')+'</small></div><ul>'+de[p.id].map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></div>').join('')+'</div>':'')+
+    (con.length&&sin.length?'<div class="raya"></div><p class="eye">Esta vez sin premio</p><div class="sinp">'+sin.map(p=>'<div>'+cara(p)+'<span>'+esc(p.nombre)+'</span></div>').join('')+'</div>':'')+
+    '<div class="raya"></div>'+trofeo(84)+'<h2>Gracias por participar en los '+esc(D.config.titulo)+'</h2><p class="brillo">¡Te esperamos en la próxima gala!</p>';
+}
 function pantalla(){
   const c=D.config;
   if(c.estado==='envivo'&&D.vivo)return vivo();
@@ -287,7 +302,7 @@ function pantalla(){
     const ids=D.personas.filter(p=>p.unido).map(p=>p.id);
     return '<div class="placa"><div class="eye">Sala de espera</div><h2>¡Ya estás dentro, '+esc(persona(yo).nombre)+'!</h2></div>'+trofeo(84)+'<p class="brillo">Esperando que empiece la gala…</p><div class="cuenta">'+ids.length+' de '+D.personas.length+'</div><p class="mut">en la sala</p>'+sala(ids,'s')+soyYo();
   }
-  if(c.estado==='cerrada')return cabeza()+'<h2>Gracias por votar</h2><p class="mut">Las votaciones cerraron.</p>';
+  if(c.estado==='cerrada')return resumen();
   if(fin)return cabeza()+'<h2>¡Listo, '+esc(persona(yo).nombre)+'!</h2><p>Tu voto fue enviado.</p><p class="mut">Nos vemos en la gala.</p><button class="link" data-a="salir">Que vote otra persona</button>';
   if(!pend){
     const p=yo&&persona(yo);
@@ -317,7 +332,7 @@ function ver(){
   const meta=document.querySelector('meta[name=theme-color]');if(meta)meta.content=getComputedStyle(document.body).getPropertyValue('--bg2').trim();
   const html=pantalla();
   const e=[c.estado,v&&v.cat.id,v&&v.fase,v&&v.ya,adentro,yo,pend&&i,fin].join('|');
-  if(e!==escena){escena=e;app.innerHTML=html;animar()}
+  if(e!==escena){escena=e;app.innerHTML=html;app.scrollTop=0;animar()}
   else{const t=document.createElement('template');t.innerHTML=html;parchar(app,t.content)}
 }
 // Cañones desde abajo y tres lluvias; una vez por premio.
