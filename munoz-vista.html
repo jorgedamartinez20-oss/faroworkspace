@@ -79,6 +79,18 @@ button{position:relative}
 .entra>:nth-child(2){animation-delay:.07s}.entra>:nth-child(3){animation-delay:.14s}.entra>:nth-child(4){animation-delay:.21s}.entra>:nth-child(5){animation-delay:.28s}.entra>:nth-child(n+6){animation-delay:.35s}
 .entra .pie{animation:none}
 @keyframes sube{0%{opacity:0;transform:translateY(46px) scale(.95);filter:blur(10px)}60%{opacity:1;filter:blur(1px)}100%{filter:blur(0)}}
+.trio{display:grid;grid-template-columns:1fr 1fr;justify-items:center;gap:21px 8px;margin-top:21px}
+.trio .nomi:first-child{grid-column:1/-1}.trio.dos .nomi:first-child{grid-column:auto}
+.nomi{display:grid;justify-items:center;gap:9px;min-width:0;animation:mece 4.6s var(--f) ease-in-out infinite}
+.nomi .giro{position:relative;width:104px;height:104px;perspective:600px}
+.nomi .giro .f{position:absolute;inset:0;width:104px;height:104px;font-size:42px}
+.nomi .incog{color:var(--ac2);box-shadow:0 0 0 2px var(--line);animation:seva .45s var(--t) ease-in forwards}
+.nomi .giro .f:not(.incog){box-shadow:0 0 0 2px var(--ac),0 16px 34px -14px var(--ac);animation:llega .9s calc(var(--t) + .4s) cubic-bezier(.2,1.5,.4,1) both}
+.nomi b{font-weight:400;font-size:18px;animation:nombre .7s calc(var(--t) + .8s) both}
+@keyframes seva{to{transform:rotateY(90deg) scale(.8);opacity:0;filter:blur(8px)}}
+@keyframes llega{0%{transform:rotateY(-90deg) scale(.7);opacity:0;filter:blur(10px)}100%{transform:none;opacity:1;filter:blur(0)}}
+@keyframes nombre{from{opacity:0;transform:translateY(14px);filter:blur(6px)}}
+@keyframes mece{50%{transform:translateY(-7px)}}
 .lista{display:grid;gap:11px;margin-top:21px}
 .nom{display:grid;grid-template-columns:68px minmax(0,1fr) 26px;align-items:center;gap:15px;width:100%;text-align:left;padding:11px 16px 11px 11px;background:var(--card2);border:1px solid rgba(255,255,255,.09);border-radius:22px;box-shadow:0 12px 22px -16px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.06);transition:transform .25s cubic-bezier(.2,1.5,.4,1),border-color .25s,background .25s,box-shadow .35s}
 .nom:active{transform:scale(.975)}
@@ -178,11 +190,20 @@ function podio(res){
   return '<div class="podio">'+top.map((r,i)=>{const p=r&&persona(r.id);if(!p)return'<span></span>';const orden=i===1?0:i===0?1:2;
     return '<div class="l'+Math.min(r.lugar,3)+'" style="animation-delay:'+espera[orden]+'s">'+cara(p)+'<b>'+esc(p.nombre)+'</b><small>'+r.votos+(r.votos===1?' voto':' votos')+'</small><em>'+r.lugar+'</em></div>'}).join('')+'</div>';
 }
+// Presentación: signos de pregunta que se revelan solos, en triángulo y en orden al azar.
+let revela={k:'',t:[]};
+const azarFijo=s=>{let h=7;for(const c of s)h=(h*31+c.charCodeAt(0))%100003;return h};
+function presentacion(v,noms){
+  const l=[...noms].sort((a,b)=>azarFijo(v.cat.id+a.id)-azarFijo(v.cat.id+b.id)),k=v.cat.id+l.length;
+  if(revela.k!==k)revela={k,t:l.map((p,i)=>(2.2+i*1.8-(v.hace||0)/1000).toFixed(2))};
+  return '<div class="trio'+(l.length===2?' dos':'')+'">'+l.map((p,i)=>'<div class="nomi" style="--t:'+revela.t[i]+'s;--f:'+(-i*1.3)+'s"><div class="giro"><span class="f incog">?</span>'+cara(p)+'</div><b>'+esc(p.nombre)+'</b></div>').join('')+'</div>';
+}
 function vivo(){
   const v=D.vivo,marca='<div class="placa"><div class="eye">Premio '+v.indice+' de '+v.total+'</div>'+titulo(v.cat.nombre)+'</div>';
   if(!adentro||!persona(yo))return cabeza()+'<p><b>La gala está en vivo</b></p>'+aviso()+quienSos();
   const noms=v.nominados.map(persona).filter(Boolean);
-  if(v.fase==='espera')return marca+'<p class="mut">Los nominados son…</p><div class="lista">'+noms.map(p=>enFila(p,false)).join('')+'</div><div class="carga"><i></i></div><p class="mut brillo">La votación abre en un momento</p>'+soyYo();
+  if(v.fase==='espera')return marca+'<p class="brillo">Los nominados son…</p>'+presentacion(v,noms)+soyYo();
+  revela.k='';
   if(v.fase==='votando'){
     if(v.ya)return marca+'<div class="enviado"><svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></div><h2>Tu voto fue enviado</h2><p class="mut brillo">Esperá los resultados.</p><div class="raya"></div>'+trofeo(84)+quienes()+soyYo();
     return marca+'<p class="mut">Elegí a uno</p>'+aviso()+'<div class="lista">'+noms.map(p=>enFila(p,elegido===p.id,p.id===yo)).join('')+'</div>'+(noms.some(p=>p.id===yo)?'<p class="mut">Estás nominado: no podés votar por vos.</p>':'')+(v.votaron&&v.votaron.length?'<p class="mut">'+v.votaron.length+' de '+D.personas.length+' ya votaron</p>':'')+soyYo()+pie('<button class="go" data-a="votarvivo"'+(elegido&&!ocupado?'':' disabled')+'>Enviar mi voto</button>');
@@ -214,11 +235,25 @@ function pantalla(){
   const k=D.categorias.find(x=>x.id===pend[i].id),ult=i===pend.length-1;
   return '<div class="paso"><i style="width:'+(i+1)/pend.length*100+'%"></i></div><div class="placa"><div class="eye">Nominaciones · '+(i+1)+' de '+pend.length+'</div>'+titulo(k.nombre)+'</div>'+aviso()+'<div class="grid">'+pend[i].opciones.map(id=>enCirculo(persona(id),votos[k.id]===id)).join('')+'</div>'+pie('<button class="link" data-a="atras" aria-label="Atrás">←</button><button class="go" data-a="sig"'+(votos[k.id]&&!ocupado?'':' disabled')+'>'+(ult?'Enviar mis votos':'Siguiente')+'</button>');
 }
+// Cambia solo lo que cambió, para que la pantalla no parpadee ni rebote.
+function parchar(a,b){
+  const x=[...a.childNodes],y=[...b.childNodes];
+  y.forEach((n,i)=>{const o=x[i];
+    if(!o){a.append(n);return}
+    if(o.nodeType!==n.nodeType||o.nodeName!==n.nodeName){o.replaceWith(n);return}
+    if(n.nodeType!==1){if(o.nodeValue!==n.nodeValue)o.nodeValue=n.nodeValue;return}
+    if(o.classList.contains('nuevo')&&n.classList.contains('ok'))n.classList.add('nuevo');
+    for(const q of [...o.attributes])if(!n.hasAttribute(q.name))o.removeAttribute(q.name);
+    for(const q of n.attributes)if(o.getAttribute(q.name)!==q.value)o.setAttribute(q.name,q.value);
+    parchar(o,n)});
+  x.slice(y.length).forEach(o=>o.remove());
+}
 function ver(){
   const c=D.config,v=D.vivo;document.body.dataset.e=c.estilo;
-  app.innerHTML=pantalla();
+  const html=pantalla();
   const e=[c.estado,v&&v.cat.id,v&&v.fase,v&&v.ya,adentro,yo,pend&&i,fin].join('|');
-  if(e!==escena){escena=e;animar()}
+  if(e!==escena){escena=e;app.innerHTML=html;animar()}
+  else{const t=document.createElement('template');t.innerHTML=html;parchar(app,t.content)}
 }
 // Cañones desde abajo y tres lluvias; una vez por premio.
 let celebrado='';
@@ -235,7 +270,7 @@ function celebrar(v,ms){
 }
 function salir(){yo=null;codigo='';pend=null;i=0;votos={};error='';fin=false;adentro=false;elegido=null;guardado.quitar()}
 const pedir=()=>api({accion:'publico',votante:adentro?yo:undefined});
-const huella=d=>JSON.stringify([d.config,d.vivo,d.personas,d.categorias]);
+const huella=d=>JSON.stringify([d.config,d.vivo&&Object.assign({},d.vivo,{hace:0}),d.personas,d.categorias]);
 const TELON={espera:['Siguiente premio',1500],votando:['Se abre la votación',1500],cerrada:['Cerrando la votación',1500],tercero:['Y en tercer lugar…',2000],ganador:['Y el premio es para…',2600]};
 function recibir(d){
   if(huella(d)===firma&&app.innerHTML)return;
@@ -259,7 +294,7 @@ async function seguir(){
   if(!VISTA&&D&&!pend&&!ocupado&&!document.hidden){
     try{const d=await pedir();if(!ocupado&&!pend&&huella(d)!==firma)recibir(d)}catch(e){}
   }
-  setTimeout(seguir,D&&['envivo','preparando'].includes(D.config.estado)?2000:5000);
+  setTimeout(seguir,D&&['envivo','preparando'].includes(D.config.estado)?1200:5000);
 }
 // Cortina con trofeo mientras el servidor responde (mínimo un instante para que se vea).
 async function conCortina(texto,tarea){
@@ -280,7 +315,7 @@ app.addEventListener('click',async ev=>{
     else if(!pend){yo=b.dataset.p;error=''}else{votos[pend[i].id]=b.dataset.p;error='';arriba=false}}
   else if(a==='soyyo'){
     codigo=document.getElementById('cod')?.value||'';telon=true;
-    await conCortina('Entrando a la gala',async()=>{if(!VISTA)await api({accion:'unirse',votante:yo,codigo});adentro=true;guardado.poner();if(!VISTA){D=await pedir();firma=huella(D)}})}
+    await conCortina('Entrando a la gala',async()=>{if(!VISTA)await api({accion:'unirse',votante:yo,codigo});else parent.postMessage({tipo:'mun-entrar',votante:yo},location.origin);adentro=true;guardado.poner();if(!VISTA){D=await pedir();firma=huella(D)}})}
   else if(a==='votarvivo'){
     telon=true;
     await conCortina('Enviando tu voto',async()=>{
@@ -288,6 +323,7 @@ app.addEventListener('click',async ev=>{
       try{await api({accion:'votar_vivo',votante:yo,codigo,cat:D.vivo.cat.id,nominado:elegido});D.vivo.ya=true}catch(e){try{D=await pedir()}catch(_){}throw e}});
     firma=huella(D)}
   else if(a==='recargar'){abrirCortina('Cargando');await cargar();return}
+  else if(a==='salir'&&VISTA){parent.postMessage({tipo:'mun-salir',votante:yo},location.origin);salir()}
   else if(a==='salir'){if(adentro&&!VISTA){try{await api({accion:'desunirse',votante:yo,codigo})}catch(e){}}salir();D=null;abrirCortina('Un momento');await cargar();return}
   else if(a==='atras'){if(i>0)i--;else{pend=null;votos={}}}
   else if(a==='entrar'){
@@ -297,9 +333,11 @@ app.addEventListener('click',async ev=>{
     if(i<pend.length-1)i++;else{telon=true;await conCortina('Enviando tus votos',async()=>{await api({accion:'votar',votante:yo,codigo,votos});fin=true;pend=null})}}
   const y=scrollY;ver();scrollTo(0,arriba?0:y);if(telon)cerrarCortina();
 });
+let ronda=0;
 if(VISTA){
   addEventListener('message',ev=>{if(ev.origin!==location.origin||!ev.data||ev.data.tipo!=='mun')return;
-    if(ev.data.yo!==yo){yo=ev.data.yo;adentro=!!yo;elegido=null;firma=''}
+    if(ev.data.ronda!==ronda){ronda=ev.data.ronda;salir();firma='';escena=''}
+    if(ev.data.auto&&!adentro){yo=ev.data.auto;adentro=true;firma='';parent.postMessage({tipo:'mun-entrar',votante:yo},location.origin)}
     recibir(ev.data.D)});
   abrirCortina('Muñoz Awards');parent.postMessage({tipo:'mun-lista'},location.origin);
 }else{abrirCortina('Muñoz Awards');cargar().then(seguir)}
