@@ -294,6 +294,8 @@ window.FaroMunoz=(function(){
       resumen:D.categorias.map(x=>{const m=v[x.id]||{},t=Math.max(0,...Object.values(m)),ids=Object.keys(m).filter(i=>m[i]===t&&persona(i));return t&&ids.length?{nombre:x.nombre,ids}:null}).filter(Boolean)});
   }
   function codigoQR(){const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 '+QR[0]+' '+QR[0]);s.setAttribute('class','qr');s.setAttribute('shape-rendering','crispEdges');s.innerHTML='<path d="'+QR[1]+'"/>';return s}
+  // En cada premio votan todos menos los nominados.
+  const votan=d=>d.gente.filter(p=>!(d.noms||[]).some(n=>n.id===p.id));
   function nodoEscena(){
     // Resumen final en pantallas que van pasando solas: premiados, sin premio y despedida.
     function resumenFinal(d,pon,circulo,relojes){
@@ -318,13 +320,13 @@ window.FaroMunoz=(function(){
       pintaEstilo(o,d.estilo);
       o.classList.toggle('en-sala',d.estado!=='envivo'||!d.cat);
       const contar=()=>{
-        const enSala=d.estado==='preparando',ids=enSala?d.unidos||[]:d.votaron,t=dentro.querySelector('.cuantos'),f=dentro.querySelector('.faltan');
-        const caidos=d.caidos||[];
-        if(t)t.textContent=ids.length+' de '+d.gente.length+(enSala?' en la sala':' ya votaron')+(caidos.length?' · '+caidos.length+(caidos.length===1?' desconectado':' desconectados'):'');
-        const pend=d.gente.filter(p=>!ids.includes(p.id)).map(p=>p.nombre+(caidos.includes(p.id)?' (desconectado)':''));
+        const enSala=d.estado==='preparando',todos=enSala?d.gente:votan(d),ids=enSala?d.unidos||[]:d.votaron,t=dentro.querySelector('.cuantos'),f=dentro.querySelector('.faltan');
+        const caidos=(d.caidos||[]).filter(i=>todos.some(p=>p.id===i));
+        if(t)t.textContent=ids.length+' de '+todos.length+(enSala?' en la sala':' ya votaron')+(caidos.length?' · '+caidos.length+(caidos.length===1?' desconectado':' desconectados'):'');
+        const pend=todos.filter(p=>!ids.includes(p.id)).map(p=>p.nombre+(caidos.includes(p.id)?' (desconectado)':''));
         if(f)f.textContent=pend.length?'Faltan: '+pend.join(', '):enSala?'¡Ya están todos!':'¡Ya votaron todos!';
         dentro.querySelectorAll('.q').forEach(q=>{q.classList.toggle('ok',ids.includes(q.dataset.id));q.classList.toggle('off',caidos.includes(q.dataset.id))})};
-      const caritas=()=>h('div',{class:'quienes'},d.gente.map(p=>h('span',{class:'q','data-id':p.id},h('i',{},p.foto?h('img',{src:p.foto,alt:''}):(p.nombre[0]||'?').toUpperCase()),h('small',{},p.nombre))));
+      const caritas=()=>h('div',{class:'quienes'},(d.estado==='preparando'?d.gente:votan(d)).map(p=>h('span',{class:'q','data-id':p.id},h('i',{},p.foto?h('img',{src:p.foto,alt:''}):(p.nombre[0]||'?').toUpperCase()),h('small',{},p.nombre))));
       const f=JSON.stringify([d.titulo,d.estado,d.fase,d.cat&&[d.cat.id,d.cat.nombre],d.noms.map(p=>[p.id,p.nombre,p.foto]),d.ganadores.map(p=>p.id),d.fase==='ganador'||d.fase==='tercero'?d.res:0,d.estado==='cerrada'?d.resumen:0]);
       if(f===firma){contar();return}firma=f;
       // Cortina con trofeo al cambiar de paso.
@@ -428,7 +430,7 @@ window.FaroMunoz=(function(){
     const estado=D.config.estado,caidos=d.caidos||[];
     if(estado!=='envivo'||!d.cat){const n=d.gente.filter(p=>!d.unidos.includes(p.id)||caidos.includes(p.id)).length;return {ok:!n,msg:n?'Esperando · faltan '+n+' en la sala':'Listo · ya están todos'}}
     if(d.fase==='votando'){
-      const base=d.unidos.length?d.gente.filter(p=>d.unidos.includes(p.id)):d.gente,n=base.filter(p=>!d.votaron.includes(p.id)).length;
+      const base=d.unidos.length?votan(d).filter(p=>d.unidos.includes(p.id)):votan(d),n=base.filter(p=>!d.votaron.includes(p.id)).length;
       return {ok:!n,msg:n?'Esperando votos · faltan '+n:'Listo · ya votaron todos'}}
     // Lo que dura la animación de cada paso, en segundos.
     const dura=d.fase==='espera'?(d.noms.length?5.6+(d.noms.length-1)*1.8+1.6:5):d.fase==='cerrada'?2:d.fase==='tercero'?4:9;
@@ -448,7 +450,7 @@ window.FaroMunoz=(function(){
       semaforo=h('div',{class:'mun-listo',role:'status'});
       const principal=(t,fn)=>{const b=eb(t,'check',fn,'btn-gold');b.style.cssText='width:100%;justify-content:center;font-size:1.05rem;padding:15px;margin-top:12px';return b};
       if(c.estado==='envivo'&&d.cat){
-        const faltan=d.gente.filter(p=>!d.votaron.includes(p.id)).map(p=>p.nombre);
+        const faltan=votan(d).filter(p=>!d.votaron.includes(p.id)).map(p=>p.nombre);
         cajaCtl.append(carta('w12',sec(d.cat.nombre,'Premio '+d.indice+' de '+d.total,etapas(c.fase),
           h('div',{class:'fc-tags'},h('span',{class:'tag confirmada'},FASES[c.fase])),
           semaforo,principal(paso(d),avanzar),
@@ -456,7 +458,7 @@ window.FaroMunoz=(function(){
           h('div',{class:'fc-acts'},c.fase==='cerrada'?eb('Reabrir votación','refresh',()=>hacer('reabrir')):null,
             eb('Repetir esta','repeat',()=>{if(confirm('¿Borrar los votos de esta categoría y repetirla?'))hacer('repetir',{cat:d.cat.id})}),
             eb('Pausar','hourglass',()=>{if(confirm('¿Pausar la gala? Los votos se conservan.'))hacer('estado',{estado:'preparando'})})))));
-        cajaCtl.append(carta('w6',sec('Cómo van los votos','Solo tú lo ves. '+d.votaron.length+' de '+d.gente.length+' ya votaron.',grafica(d),faltan.length&&c.fase==='votando'?h('small',{class:'muted'},'Faltan: '+faltan.join(', ')):null)));
+        cajaCtl.append(carta('w6',sec('Cómo van los votos','Solo tú lo ves. '+d.votaron.length+' de '+votan(d).length+' ya votaron.',grafica(d),faltan.length&&c.fase==='votando'?h('small',{class:'muted'},'Faltan: '+faltan.join(', ')):null)));
       }else{
         const lista=(t,l)=>carta('w6',sec(t+' ('+l.length+')',null,h('div',{class:'mun-gr'},l.map(p=>h('div',{class:'mun-p','aria-pressed':String(t==='Ya entraron')},av(p),h('span',{},p.nombre+(d.caidos.includes(p.id)?' (desconectado)':'')),h('i',{},'✓'))))));
         cajaCtl.append(carta('w12',sec(ESTADOS[c.estado].replace(/^\S+ /,''),d.unidos.length+' de '+d.gente.length+' en la sala de espera.',etapas('sala'),semaforo,principal('Empezar la gala',()=>hacer('vivo_ir')),
@@ -485,14 +487,14 @@ window.FaroMunoz=(function(){
     const cuenta=()=>{const n={};Object.values(votos).forEach(x=>n[x]=(n[x]||0)+1);return n};
     const datos=()=>{const k=cats[i],c=D.config;return escenaDe({titulo:c.titulo,estado:enSala?'preparando':fin?'cerrada':'envivo',unidos,estilo:c.estilo,fase,hace:Date.now()-desde,cat:k,indice:i+1,total:cats.length,
       noms:k.noms.map(id=>gente.find(p=>p.id===id)),n:cuenta(),votaron:Object.keys(votos),gente,resumen:fin?hechos:[]})};
-    const votoDe=p=>{const op=cats[i].noms.filter(x=>x!==p);if(op.length)votos[p]=op[Math.random()<.5?0:Math.floor(Math.random()*op.length)]};
+    const votoDe=p=>{const op=cats[i].noms;if(!op.includes(p)&&op.length)votos[p]=op[Math.random()<.5?0:Math.floor(Math.random()*op.length)]};
     const pintaV=()=>{
       const d=datos(),k=cats[i],c=D.config;
       esc.ver(d);
       if(marco.contentWindow)marco.contentWindow.postMessage({tipo:'mun',ronda,auto:auto&&!yo?suplente:undefined,D:{config:{titulo:c.titulo,estado:d.estado,estilo:c.estilo,pedir_codigo:false,cierre:null},personas:gente.map(p=>({id:p.id,nombre:p.nombre,foto:p.foto,unido:unidos.includes(p.id)})),categorias:cats,
         resumen:d.resumen,vivo:fin||enSala?undefined:{votaron:fase==='votando'?Object.keys(votos):undefined,cat:{id:k.id,emoji:k.emoji,nombre:k.nombre},fase,hace:Date.now()-desde,nominados:k.noms,indice:i+1,total:cats.length,ya:!!votos[yo],ganadores:d.ganadores.map(p=>p.id),resultados:fase==='ganador'?d.res:undefined,revelado:fase==='tercero'?d.rev:undefined}}},location.origin);
       linea.textContent='';linea.append(etapas(enSala?'sala':fin?'ganador':fase));
-      panelMod.textContent='';panelMod.append(h('h3',{},'Lo que ve el moderador'),h('small',{class:'muted'},enSala?unidos.length+' de '+gente.length+' en la sala':d.votaron.length+' de '+gente.length+' ya votaron'),enSala?'':grafica(d));
+      panelMod.textContent='';panelMod.append(h('h3',{},'Lo que ve el moderador'),h('small',{class:'muted'},enSala?unidos.length+' de '+gente.length+' en la sala':d.votaron.length+' de '+votan(d).length+' ya votaron'),enSala?'':grafica(d));
       sig.textContent=enSala?'Empezar la gala':fin?'Empezar de nuevo':paso(d);todo.textContent=auto?'Detener':'Ver todo solo';
     };
     const parar=()=>{clearInterval(goteo);goteo=0};
@@ -504,7 +506,7 @@ window.FaroMunoz=(function(){
       else if(fin){hechos=[];fin=false;i=0;fase='espera';votos={};enSala=true;llegan()}
       else if(fase==='espera'){fase='votando';
         // Los votos van llegando uno por uno, como en la gala.
-        goteo=setInterval(()=>{if(!o.isConnected){parar();return}const f=gente.find(p=>!votos[p.id]&&(auto||p.id!==yo));if(!f){parar();return}votoDe(f.id);pintaV()},550)}
+        goteo=setInterval(()=>{if(!o.isConnected){parar();return}const f=gente.find(p=>!votos[p.id]&&!cats[i].noms.includes(p.id)&&(auto||p.id!==yo));if(!f){parar();return}votoDe(f.id);pintaV()},550)}
       else if(fase==='votando'){gente.forEach(p=>{if(p.id!==yo&&!votos[p.id])votoDe(p.id)});fase='cerrada'}
       else if(fase==='cerrada')fase=datos().rev?'tercero':'ganador';
       else if(fase==='tercero')fase='ganador';
