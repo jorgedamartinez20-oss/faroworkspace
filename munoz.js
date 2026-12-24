@@ -14,9 +14,10 @@ window.FaroMunoz=(function(){
   .mun-av.ch{width:34px;height:34px;border-radius:50%;font-size:.9rem}.mun-av img,.fc-av .mun-img{width:100%;height:100%;object-fit:cover;display:block}
   .mun-cab{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.mun-cab>div{flex:1;min-width:0}.mun-cab h3{margin:0;overflow-wrap:anywhere}
   .mun-bts{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap}.mun .dp a.btn{text-decoration:none}
-  .mun-titulo{display:flex;gap:8px;margin:12px 0}
+  .mun-titulo{display:flex;gap:8px;align-items:flex-start;margin:12px 0}
   .mun-titulo input{box-sizing:border-box;min-height:48px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--input);color:var(--text);font:inherit;min-width:0}
-  .mun-titulo input:focus{outline:none;border-color:var(--oro)}.mun-titulo .mun-em{width:60px;flex:none;text-align:center;padding:10px 4px}.mun-titulo .mun-nm{flex:1;font-size:1.05rem}
+  .mun-titulo textarea{box-sizing:border-box;min-height:48px;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:var(--input);color:var(--text);font:inherit;line-height:1.4;min-width:0;resize:none;overflow:hidden}
+  .mun-titulo textarea:focus,.mun-titulo input:focus{outline:none;border-color:var(--oro)}.mun-titulo .mun-em{width:60px;flex:none;text-align:center;padding:10px 4px}.mun-titulo .mun-nm{flex:1;font-size:1.05rem}
   .mun-chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:8px}
   .mun-chip{display:flex;gap:8px;align-items:center;min-width:0;padding:5px 10px 5px 5px;border-radius:999px;border:1px solid var(--line);background:var(--soft);color:var(--text);cursor:pointer;font:inherit;font-size:.9rem;text-align:left}
   .mun-chip span:nth-child(2){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mun-chip i{font-style:normal;font-weight:700;color:var(--oro);visibility:hidden}
@@ -27,7 +28,7 @@ window.FaroMunoz=(function(){
 .mung{position:fixed;inset:0;z-index:9980;background:var(--bg)}
 .esc{container-type:size;position:relative;width:100%;height:100%;overflow:hidden;background:var(--bg) radial-gradient(rgba(150,130,90,.16) 1px,transparent 1.5px);background-size:21px 21px;color:var(--txt);font-family:Lato,sans-serif;text-align:center}
 .esc .dentro{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.5cqh;padding:3cqh 3cqw}
-.esc h1{font-size:min(5cqw,9cqh);color:var(--ac);text-transform:uppercase;letter-spacing:.05em;margin:0;line-height:1.1}.esc h2{font-size:min(3cqw,5.5cqh);margin:0;color:var(--txt);font-weight:400}.esc .tro{font-size:20cqh;line-height:1.15;animation:munFlota 3s ease-in-out infinite}
+.esc h1{font-size:min(5cqw,9cqh);color:var(--ac);text-transform:uppercase;letter-spacing:.05em;margin:0;line-height:1.1}.esc h2{font-size:min(3cqw,5.5cqh);margin:0;color:var(--txt);font-weight:400}.esc h1.largo{font-size:min(3.4cqw,6cqh);text-transform:none;max-width:92cqw}.esc h1.muylargo{font-size:min(2.4cqw,4.3cqh);text-transform:none;max-width:92cqw}.esc .tro{font-size:20cqh;line-height:1.15;animation:munFlota 3s ease-in-out infinite}
 .esc .noms{display:flex;gap:3cqw;justify-content:center;align-items:center;flex-wrap:wrap;width:100%}
 .esc .n{--d:min(21cqw,38cqh);width:var(--d);display:grid;justify-items:center;gap:1.5cqh;font-size:min(2.8cqw,5cqh);animation:munIn .9s cubic-bezier(.2,1.4,.4,1) both}
 .esc.muchos .n{--d:min(14cqw,23cqh);font-size:min(2cqw,3.6cqh)}
@@ -169,10 +170,11 @@ window.FaroMunoz=(function(){
     const estado=h('small',{class:'muted',role:'status'});
     const tag=h('span',{class:'tag'});
     const marca=()=>{const n=cat().finalistas.length;tag.className='tag '+(n?'confirmada':'pendiente');tag.textContent=n?n+' nominado'+(n===1?'':'s'):'Sin nominados'};
-    const em=h('input',{value:k.emoji,maxlength:'4','aria-label':'Ícono del premio',class:'mun-em'});
-    const nm=h('input',{value:sinNombre(k)?'':k.nombre,maxlength:'90',placeholder:'Escribe el nombre del premio','aria-label':'Nombre del premio',class:'mun-nm'});
+    const em=h('input',{value:k.emoji,maxlength:'16','aria-label':'Ícono del premio',class:'mun-em'});
+    const nm=h('textarea',{rows:'1',maxlength:'250',placeholder:'Escribe el nombre del premio','aria-label':'Nombre del premio',class:'mun-nm'});
+    nm.value=sinNombre(k)?'':k.nombre;const alto=()=>{nm.style.height='auto';nm.style.height=(nm.scrollHeight+2)+'px'};nm.oninput=alto;requestAnimationFrame(alto);
     em.onchange=nm.onchange=()=>{const c=cat();c.emoji=em.value.trim()||'🏆';c.nombre=nm.value.trim()||c.nombre;guardarYa('categoria_editar',{id,emoji:c.emoji,nombre:c.nombre},estado)};
-    nm.onkeydown=e=>{if(e.key==='Enter')nm.blur()};
+    nm.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();nm.blur()}};
     const chips=D.personas.map(p=>{
       const b=h('button',{type:'button',class:'mun-chip','aria-pressed':String(k.finalistas.includes(p.id))},av(p,'mun-av ch'),h('span',{},p.nombre),h('i',{'aria-hidden':'true'},'✓'));
       b.onclick=()=>{const c=cat(),si=!c.finalistas.includes(p.id);c.finalistas=si?[...c.finalistas,p.id]:c.finalistas.filter(x=>x!==p.id);
@@ -209,7 +211,7 @@ window.FaroMunoz=(function(){
       const n=(p,i,cls)=>h('div',{class:'n'+(cls?' '+cls:''),style:'animation-delay:'+i*.45+'s'},h('div',{class:'c',style:cls==='duda'?'animation-delay:'+i*(1.8/Math.max(1,d.noms.length))+'s':null},p.foto?h('img',{src:p.foto,alt:''}):(p.nombre[0]||'?').toUpperCase()),h('b',{},p.nombre));
       if(d.estado==='cerrada'&&d.resumen.length){dentro.append(h('div',{class:'tro',style:'font-size:13cqh'},'🎉'),h('h1',{},'Gracias, familia'),h('div',{class:'res'},d.resumen.map(t=>h('div',{},t))));return}
       if(d.estado!=='envivo'||!d.cat){dentro.append(h('div',{class:'tro'},'🏆'),h('h1',{},d.titulo),h('h2',{},'La gala está por comenzar'));return}
-      dentro.append(h('h2',{},'Premio '+d.indice+' de '+d.total),h('h1',{},d.cat.emoji+' '+d.cat.nombre));
+      dentro.append(h('h2',{},'Premio '+d.indice+' de '+d.total),h('h1',{class:d.cat.nombre.length>140?'muylargo':d.cat.nombre.length>60?'largo':null},d.cat.emoji+' '+d.cat.nombre));
       if(d.fase==='ganador'){
         if(!d.ganadores.length){dentro.append(h('h2',{},'Nadie votó en este premio'));return}
         const otros=d.noms.filter(p=>!d.ganadores.includes(p));
