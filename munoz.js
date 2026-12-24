@@ -320,6 +320,15 @@ window.FaroMunoz=(function(){
   }
   const avanzar=()=>{const c=D.config;return c.estado==='envivo'?hacer('avanzar',{cat:c.cat_actual,fase:c.fase}):hacer('vivo_ir')};
   let sonido=null;
+  // Si la canción se subió en partes, se juntan aquí antes de sonar.
+  let armada={u:'',src:null};
+  function fuenteMusica(u){
+    if(armada.u===u&&armada.src)return armada.src;
+    const partes=u.split('\n');
+    const src=partes.length<2?Promise.resolve(u):Promise.all(partes.map(p=>fetch(p).then(r=>{if(!r.ok)throw new Error('No se pudo cargar la música');return r.blob()})))
+      .then(l=>URL.createObjectURL(new Blob(l,{type:l[0].type||'audio/mpeg'})));
+    armada={u,src};src.catch(()=>{armada={u:'',src:null}});return src;
+  }
   const volumen=()=>{try{const v=parseFloat(localStorage.getItem('mun_vol'));return v>=0&&v<=1?v:.5}catch(e){return .5}};
   function pantalla(){
     const esc=nodoEscena(),o=h('div',{class:'mung',role:'dialog','aria-label':'Pantalla principal',tabindex:'0'},esc);
@@ -329,9 +338,12 @@ window.FaroMunoz=(function(){
     const sig=h('button',{type:'button',onclick:()=>{avanzar();o.focus()}});
     const nota=h('button',{type:'button','aria-label':'Música',onclick:()=>{if(!sonido)return;if(sonido.paused)sonido.play().catch(()=>{});else sonido.pause();pintaNota()}});
     const vol=h('input',{type:'range',min:'0',max:'1',step:'0.05','aria-label':'Volumen de la música',value:String(volumen()),oninput:ev=>{if(sonido)sonido.volume=+ev.target.value;try{localStorage.setItem('mun_vol',ev.target.value)}catch(e){}}});
-    const pintaNota=()=>{const hay=!!D.config.musica;nota.hidden=vol.hidden=!hay;nota.textContent=sonido&&!sonido.paused?'❚❚ Música':'▶ Música'};
+    const pintaNota=()=>{const hay=!!D.config.musica;nota.hidden=vol.hidden=!hay;nota.textContent=!sonido||!sonido.src?'Cargando música…':sonido.paused?'▶ Música':'❚❚ Música'};
     const suena=()=>{const u=D.config.musica||'';if(sonido&&sonido.dataset.u!==u){sonido.pause();sonido=null}
-      if(u&&!sonido){sonido=new Audio(u);sonido.dataset.u=u;sonido.loop=true;sonido.volume=volumen();sonido.onplay=sonido.onpause=pintaNota;sonido.play().catch(()=>{})}
+      if(u&&!sonido){const s=sonido=new Audio();s.dataset.u=u;s.loop=true;s.volume=volumen();s.onplay=s.onpause=pintaNota;
+        const toca=x=>{if(sonido!==s)return;s.src=x;s.play().catch(()=>{});pintaNota()};
+        // Con una sola parte suena de inmediato, dentro del mismo toque.
+        if(u.includes('\n'))fuenteMusica(u).then(toca).catch(e=>{if(sonido===s)sonido=null;ctx.toast(e.message)});else toca(u)}
       pintaNota()};
     o.append(h('div',{class:'mandos'},vol,nota,sig,h('button',{type:'button',onclick:salir},'Salir')));
     const ver=()=>{const c=D.config,d=datosEscena(),_=pintaEstilo(o,c.estilo);suena();esc.ver(d);sig.textContent=c.estado==='envivo'&&d.cat?paso(d):'Empezar la gala'};
@@ -461,17 +473,22 @@ window.FaroMunoz=(function(){
         const tit=h('input',{value:c.titulo,maxlength:'60'}),cod=h('input',{type:'checkbox',checked:c.pedir_codigo,onchange:ev=>hacer('config',{pedir_codigo:ev.target.checked})});
         const archivo=h('input',{type:'file',accept:'audio/*,.mp3,.m4a,.aac,.wav,.ogg',hidden:true,onchange:async ev=>{
           const f=ev.target.files[0];if(!f)return;const ext=f.name.split('.').pop().toLowerCase();
-          if(f.size>50*1024*1024){ctx.toast('El audio pasa de 50 MB');return}
-          ctx.toast('Subiendo música…');
-          try{const s=await api('musica_subir',{ext});
-            const res=await fetch(s.url,{method:'PUT',headers:{'Content-Type':f.type||({mp3:'audio/mpeg',m4a:'audio/mp4',aac:'audio/aac',wav:'audio/wav',ogg:'audio/ogg'})[ext]},body:f});
-            if(!res.ok)throw new Error('No se pudo subir el audio');
-            await hacer('musica_guardar',{ruta:s.ruta},'Música lista')}
-          catch(e){ctx.toast(e.message)}}});
+          const tipo=f.type||({mp3:'audio/mpeg',m4a:'audio/mp4',aac:'audio/aac',wav:'audio/wav',ogg:'audio/ogg'})[ext];
+          const PARTE=45*1024*1024,total=Math.ceil(f.size/PARTE),rutas=[];
+          try{
+            for(let n=0;n<total;n++){
+              ctx.toast(total>1?'Subiendo música… parte '+(n+1)+' de '+total:'Subiendo música…');
+              const s=await api('musica_subir',{ext});
+              const res=await fetch(s.url,{method:'PUT',headers:{'Content-Type':tipo},body:f.slice(n*PARTE,(n+1)*PARTE,tipo)});
+              if(!res.ok)throw new Error('No se pudo subir el audio. Probá de nuevo.');
+              rutas.push(s.ruta);
+            }
+            await hacer('musica_guardar',{rutas},'Música lista')}
+          catch(e){ctx.toast(e.message)}ev.target.value=''}});
         g.append(h('div',{class:'card dp w12'},h('h3',{},'Música de la pantalla'),h('p',{class:'muted'},'Suena en bucle desde la Pantalla principal, sin mostrar el nombre. En los teléfonos no suena.'),
-          c.musica?h('audio',{controls:'',preload:'none',src:c.musica,style:'width:100%;margin-bottom:8px'}):null,
+          c.musica?h('p',{class:'muted'},'✓ Música cargada'):null,
           h('div',{class:'mun-bts'},archivo,eb(c.musica?'Cambiar música':'Subir música','plus',()=>archivo.click(),'btn-gold'),
-            c.musica?eb('Quitar','trash',()=>{if(confirm('¿Quitar la música?'))hacer('musica_guardar',{ruta:null},'Música quitada')},'btn-red'):null)));
+            c.musica?eb('Quitar','trash',()=>{if(confirm('¿Quitar la música?'))hacer('musica_guardar',{rutas:[]},'Música quitada')},'btn-red'):null)));
         g.append(h('div',{class:'card dp w6'},h('h3',{},'Estilo de la gala'),h('p',{class:'muted'},'Cambia la pantalla y los teléfonos.'),h('div',{class:'mun-bts'},Object.entries(ESTILOS).map(([k,v])=>eb((c.estilo===k?'✓ ':'')+v[0],null,()=>hacer('config',{estilo:k},'Estilo: '+v[0]),c.estilo===k?'btn-gold':'btn-ghost')))),
           h('div',{class:'card dp w6'},h('h3',{},'Título y acceso'),h('div',{class:'fc-sec',style:'margin-top:8px'},h('div',{class:'field'},h('label',{},'Título'),tit),h('div',{class:'fc-acts'},eb('Guardar título','check',()=>hacer('config',{titulo:tit.value},'Guardado'),'btn-gold'))),h('label',{class:'prow'},cod,h('span',{},'Pedir un código de 4 números a cada persona'))),
           h('div',{class:'card dp w6'},h('h3',{},'Nominaciones por enlace'),h('p',{class:'muted'},'Opcional. Al cerrar, los 3 más votados reemplazan a los nominados.'+(c.estado==='ronda1'?' Ya nominaron '+D.participo[1].length+' de '+D.personas.length+'.':'')),h('div',{class:'mun-bts'},
