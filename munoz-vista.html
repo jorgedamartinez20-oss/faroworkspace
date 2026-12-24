@@ -92,6 +92,8 @@ button{position:relative}
 @keyframes nombre{from{opacity:0;transform:translateY(14px);filter:blur(6px)}}
 #cortina b.num{font-size:58px;font-weight:200;color:var(--ac2)}
 #cortina .cual{max-width:320px;margin:0 auto;padding:0 8px;font-size:24px;line-height:1.3;font-weight:300;color:var(--txt);text-align:center}
+.sala .off .f{filter:grayscale(1);opacity:.45;box-shadow:0 0 0 2px #e5736d}.sala .off .n::after{content:'desconectado';display:block;font-size:10px;color:#e5736d}
+body.sinred::after{content:'Sin conexión, reconectando…';position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:30;padding:8px 14px;border-radius:999px;background:#b3261e;color:#fff;font-size:13px;white-space:nowrap}
 @keyframes mece{50%{transform:translateY(-7px)}}
 .lista{display:grid;gap:11px;margin-top:21px}
 .nom{display:grid;grid-template-columns:68px minmax(0,1fr) 26px;align-items:center;gap:15px;width:100%;text-align:left;padding:11px 16px 11px 11px;background:var(--card2);border:1px solid rgba(255,255,255,.09);border-radius:22px;box-shadow:0 12px 22px -16px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.06);transition:transform .25s cubic-bezier(.2,1.5,.4,1),border-color .25s,background .25s,box-shadow .35s}
@@ -152,7 +154,7 @@ input{display:block;width:100%;max-width:220px;margin:13px auto 0;background:var
 const API='https://vxisnmcqslkoznffesfj.supabase.co/functions/v1/api';
 const app=document.getElementById('app'),cort=document.getElementById('cortina');
 const vistos=new Set();
-let D=null,yo=null,codigo='',pend=null,i=0,votos={},error='',ocupado=false,fin=false,elegido=null,adentro=false,firma='',escena='',tCort=0,tEntra=0;
+let volvio=false,ultimo=0,luz=null,D=null,yo=null,codigo='',pend=null,i=0,votos={},error='',ocupado=false,fin=false,elegido=null,adentro=false,firma='',escena='',tCort=0,tEntra=0;
 const VISTA=/[?&]vista=1/.test(location.search)&&parent!==window;
 const guardado={leer(){try{return JSON.parse(localStorage.getItem('mun_yo'))||{}}catch(e){return{}}},poner(){if(VISTA)return;try{localStorage.setItem('mun_yo',JSON.stringify({yo,codigo}))}catch(e){}},quitar(){if(VISTA)return;try{localStorage.removeItem('mun_yo')}catch(e){}}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -171,7 +173,7 @@ const enCirculo=(p,sel)=>'<button class="cara'+(sel?' on':'')+(p.unido?' dentro'
 // Quién está y quién falta: los que llegan saltan una vez.
 function sala(ids,grupo){
   return '<div class="sala">'+D.personas.map(p=>{const si=ids.includes(p.id),k=grupo+p.id,nuevo=si&&!vistos.has(k);if(si)vistos.add(k);else vistos.delete(k);
-    return '<div class="'+(si?'ok':'')+(nuevo?' nuevo':'')+'">'+cara(p)+'<span class="n">'+esc(p.nombre)+'</span></div>'}).join('')+'</div>';
+    return '<div class="'+(si?'ok':'')+(nuevo?' nuevo':'')+(p.unido&&p.conectado===false?' off':'')+'">'+cara(p)+'<span class="n">'+esc(p.nombre)+'</span></div>'}).join('')+'</div>';
 }
 function quienes(){const v=D.vivo;if(!v.votaron)return'';const n=v.votaron.length,f=D.personas.length-n;return '<div class="cuenta">'+n+' de '+D.personas.length+'</div><p class="mut">ya votaron'+(f?' · faltan '+f:'')+'</p>'+sala(v.votaron,'v'+v.cat.id)}
 const enFila=(p,sel,propio)=>'<button class="nom'+(sel?' on':'')+(propio?' yo':'')+'" data-p="'+p.id+'" aria-pressed="'+!!sel+'">'+cara(p)+'<b>'+esc(p.nombre)+'</b><span class="marca">✓</span></button>';
@@ -184,7 +186,7 @@ const pie=h=>'<div class="pie"><div>'+h+'</div></div>';
 const pideCodigo=()=>D.config.pedir_codigo?'<p class="mut">Escribí tu código de 4 números</p><input id="cod" inputmode="numeric" maxlength="4" autocomplete="off" value="'+esc(codigo)+'">':'<p class="mut brillo">¿Sos vos?</p>';
 function quienSos(){
   const p=yo&&persona(yo);
-  return p?heroe(p,'medio')+pideCodigo()+'<button class="go" data-a="soyyo">Sí, entrar</button><button class="link" data-a="salir">No soy yo</button>'
+  return p?(volvio?'<p><b>¡Volviste! Tocá para seguir donde va la gala.</b></p>':'')+heroe(p,'medio')+pideCodigo()+'<button class="go" data-a="soyyo">Sí, entrar</button><button class="link" data-a="salir">No soy yo</button>'
     :'<p><b>¿Quién sos?</b></p><div class="grid">'+D.personas.map(x=>enCirculo(x)).join('')+'</div>';
 }
 function podio(res){
@@ -291,13 +293,19 @@ function recibir(d){
   }else{celebrar(ahora,900);ver();if(cort.classList.contains('ver')&&!ocupado&&!tCort)cerrarCortina(700)}
 }
 async function cargar(){
-  try{const d=await pedir();if(!yo){const g=guardado.leer();if(g.yo&&d.personas.some(p=>p.id===g.yo)){yo=g.yo;codigo=g.codigo||'';adentro=true;try{await api({accion:'unirse',votante:yo,codigo})}catch(e){}return recibir(await pedir())}}firma='';recibir(d)}
+  try{const d=await pedir();if(!yo){const g=guardado.leer();if(g.yo&&d.personas.some(p=>p.id===g.yo)){yo=g.yo;codigo=g.codigo||'';volvio=true}}firma='';recibir(d)}
   catch(e){app.innerHTML='<p class="error">'+esc(e.message)+'</p><button class="go" data-a="recargar">Reintentar</button>';cerrarCortina()}
 }
+// Mantiene la pantalla encendida mientras dura la gala.
+async function despierta(){try{if(!VISTA&&navigator.wakeLock&&!document.hidden)luz=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&adentro)despierta()});
 // Sigue la gala: quien se sale y vuelve cae en lo que se esté votando.
 async function seguir(){
   if(!VISTA&&D&&!pend&&!ocupado&&!document.hidden){
-    try{const d=await pedir();if(!ocupado&&!pend&&huella(d)!==firma)recibir(d)}catch(e){}
+    // Si estuvo fuera (bloqueó el teléfono, se quedó sin red), se vuelve a preguntar quién es.
+    if(adentro&&ultimo&&Date.now()-ultimo>15000){adentro=false;volvio=true;elegido=null;firma=''}
+    try{const d=await pedir();ultimo=Date.now();document.body.classList.remove('sinred');if(!ocupado&&!pend&&huella(d)!==firma)recibir(d)}
+    catch(e){if(adentro&&Date.now()-ultimo>5000)document.body.classList.add('sinred')}
   }
   setTimeout(seguir,D&&['envivo','preparando'].includes(D.config.estado)?1200:5000);
 }
@@ -320,7 +328,7 @@ app.addEventListener('click',async ev=>{
     else if(!pend){yo=b.dataset.p;error=''}else{votos[pend[i].id]=b.dataset.p;error='';arriba=false}}
   else if(a==='soyyo'){
     codigo=document.getElementById('cod')?.value||'';telon=true;
-    await conCortina('Entrando a la gala',async()=>{if(!VISTA)await api({accion:'unirse',votante:yo,codigo});else parent.postMessage({tipo:'mun-entrar',votante:yo},location.origin);adentro=true;guardado.poner();if(!VISTA){D=await pedir();firma=huella(D)}})}
+    await conCortina('Entrando a la gala',async()=>{if(!VISTA)await api({accion:'unirse',votante:yo,codigo});else parent.postMessage({tipo:'mun-entrar',votante:yo},location.origin);adentro=true;volvio=false;ultimo=Date.now();despierta();guardado.poner();if(!VISTA){D=await pedir();firma=huella(D)}})}
   else if(a==='votarvivo'){
     telon=true;
     await conCortina('Enviando tu voto',async()=>{
