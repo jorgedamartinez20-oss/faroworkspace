@@ -14,8 +14,13 @@ window.FaroMunoz=(function(){
   .mun-av.ch{width:34px;height:34px;border-radius:50%;font-size:.9rem}.mun-av img,.fc-av .mun-img{width:100%;height:100%;object-fit:cover;display:block}
   .mun-cab{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.mun-cab>div{flex:1;min-width:0}.mun-cab h3{margin:0;overflow-wrap:anywhere}
   .mun-bts{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap}.mun .dp a.btn{text-decoration:none}
-  .mun-op{min-height:52px;padding:8px 10px;border-radius:12px}.mun-op.on{background:var(--soft)}.mun-op input{width:22px!important;height:22px!important;min-height:0!important;flex:none;accent-color:var(--oro)}
-  .fc-sec .mun-pie{position:sticky;bottom:-14px;background:var(--surface);padding:10px 0}
+  .mun-titulo{display:flex;gap:8px;margin:12px 0}
+  .mun-titulo input{box-sizing:border-box;min-height:48px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--input);color:var(--text);font:inherit;min-width:0}
+  .mun-titulo input:focus{outline:none;border-color:var(--oro)}.mun-titulo .mun-em{width:60px;flex:none;text-align:center;padding:10px 4px}.mun-titulo .mun-nm{flex:1;font-size:1.05rem}
+  .mun-chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:8px}
+  .mun-chip{display:flex;gap:8px;align-items:center;min-width:0;padding:5px 10px 5px 5px;border-radius:999px;border:1px solid var(--line);background:var(--soft);color:var(--text);cursor:pointer;font:inherit;font-size:.9rem;text-align:left}
+  .mun-chip span:nth-child(2){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mun-chip i{font-style:normal;font-weight:700;color:var(--oro);visibility:hidden}
+  .mun-chip[aria-pressed="true"]{border-color:var(--oro);background:var(--surface);box-shadow:0 0 0 2px var(--oro)}.mun-chip[aria-pressed="true"] i{visibility:visible}
   .munm{position:fixed;inset:0;z-index:9990;background:rgba(0,0,0,.55);display:flex;align-items:safe center;justify-content:center;overflow:auto;padding:13px}
   .munm>.caja{background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:20px;padding:21px;width:min(560px,100%);display:grid;gap:13px;justify-items:center;text-align:center;margin:auto;box-shadow:0 30px 60px -30px rgba(0,0,0,.7)}
   .recorte{position:relative;width:min(78vw,320px);aspect-ratio:1;touch-action:none;cursor:grab;border-radius:13px;overflow:hidden;background:#000}.recorte canvas{width:100%;height:100%;display:block}.recorte:after{content:'';position:absolute;inset:0;border-radius:50%;border:3px solid #e8c45a;box-shadow:0 0 0 999px #000a;pointer-events:none}
@@ -114,31 +119,6 @@ window.FaroMunoz=(function(){
   }
   const sec=(t,sub,...k)=>h('div',{class:'fc-sec'},h('h4',{},t),sub?h('small',{class:'muted'},sub):null,...k);
 
-  function elegirNominados(k){
-    if(!D.personas.length){ctx.toast('Primero agrega participantes');return}
-    const id=k.id,sel=new Set(k.finalistas);
-    const nm=h('input',{value:sinNombre(k)?'':k.nombre,maxlength:'90',placeholder:'Escribe el nombre del premio'});
-    panel('Elegir nominados',P=>{
-      const c=D.categorias.find(x=>x.id===id);if(!c){P.cerrar();return}
-      const cuenta=h('small',{class:'muted',style:'display:block;margin-top:4px;font-weight:700'});
-      const n=()=>cuenta.textContent=sel.size+' nominado'+(sel.size===1?'':'s')+' · lo ideal son 3';
-      const guardar=async()=>{
-        const nombre=nm.value.trim();
-        if(nombre&&nombre!==c.nombre&&!await hacer('categoria_editar',{id,emoji:c.emoji,nombre}))return;
-        if(await hacer('nominados',{id,ids:[...sel]},'Guardado'))P.cerrar();
-      };
-      P.body.append(
-        sec('Nombre del premio',null,h('div',{class:'field'},nm)),
-        sec('Nominados','Toca a cada persona para marcarla o quitarla.',cuenta,
-          h('div',{class:'plist',style:'margin-top:8px'},D.personas.map(p=>{
-            const chk=h('input',{type:'checkbox',checked:sel.has(p.id),onchange:()=>{chk.checked?sel.add(p.id):sel.delete(p.id);fila.classList.toggle('on',chk.checked);n()}});
-            const fila=h('label',{class:'prow mun-op'+(sel.has(p.id)?' on':'')},av(p,'mun-av ch'),h('span',{style:'flex:1;min-width:0'},p.nombre),chk);
-            return fila})),
-          h('div',{class:'fc-acts mun-pie'},eb('Guardar','check',guardar,'btn-gold'),eb('Cancelar',null,()=>P.cerrar()))));
-      n();
-    });
-  }
-
   function fichaPersona(id){
     panel('Ficha del participante',P=>{
       const p=persona(id),c=D.config;if(!p){P.cerrar();return}
@@ -159,32 +139,54 @@ window.FaroMunoz=(function(){
     });
   }
 
-  function fichaCategoria(id){
-    panel('Ficha del premio',P=>{
-      const i=D.categorias.findIndex(k=>k.id===id),k=D.categorias[i];if(!k){P.cerrar();return}
-      P.titulo(k.nombre);
-      const em=h('input',{value:k.emoji,maxlength:'4'}),nm=h('input',{value:sinNombre(k)?'':k.nombre,maxlength:'90',placeholder:'Escribe el nombre del premio'});
-      P.body.append(sec('Datos','Premio '+(i+1)+' de '+D.categorias.length,h('div',{class:'field'},h('label',{},'Nombre'),nm),h('div',{class:'field'},h('label',{},'Ícono del premio'),em),
-        h('div',{class:'fc-acts'},eb('Guardar','check',()=>hacer('categoria_editar',{id,emoji:em.value,nombre:nm.value.trim()||k.nombre},'Guardado'),'btn-gold'),
-          eb('Subir en el orden','up',()=>hacer('categoria_mover',{id,dir:-1})),eb('Bajar en el orden','download',()=>hacer('categoria_mover',{id,dir:1})),
-          eb('Borrar premio','trash',async()=>{if(confirm('¿Borrar «'+k.nombre+'» y sus votos?')&&await hacer('categoria_borrar',{id}))P.cerrar()},'btn-red'))));
+  function agregar(){
+    if(seg==='cats'){
+      const n=Math.max(D.categorias.length,...D.categorias.map(k=>sinNombre(k)?+k.nombre.slice(7):0))+1;
+      hacer('categoria_crear',{emoji:'🏆',nombre:'Premio '+n},'Premio agregado al final').then(ok=>{if(ok){const t=root.querySelectorAll('.mun-premio');if(t.length)t[t.length-1].scrollIntoView({behavior:'smooth',block:'center'})}});
+      return;
+    }
+    panel('Agregar participante',P=>{
+      const nombre=h('input',{placeholder:'Nombre',maxlength:'40'}),lista=h('textarea',{placeholder:'Un nombre por línea'});
+      P.body.append(sec('Participante',null,h('div',{class:'field'},h('label',{},'Nombre'),nombre),
+        h('div',{class:'fc-acts'},eb('Agregar con foto','camera',()=>agregarConFoto(nombre.value),'btn-gold'),eb('Agregar sin foto','plus',()=>{if(nombre.value.trim())hacer('persona_crear',{nombres:nombre.value},'Agregado')}))),
+        sec('Varios de una vez',null,h('div',{class:'field'},lista),h('div',{class:'fc-acts'},eb('Agregar todos','users',()=>{if(lista.value.trim())hacer('persona_crear',{nombres:lista.value},'Agregados')},'btn-gold'))));
     });
   }
 
-  function agregar(){
-    const esGente=seg!=='cats';
-    panel(esGente?'Agregar participante':'Agregar premio',P=>{
-      if(esGente){
-        const nombre=h('input',{placeholder:'Nombre',maxlength:'40'}),lista=h('textarea',{placeholder:'Un nombre por línea'});
-        P.body.append(sec('Participante',null,h('div',{class:'field'},h('label',{},'Nombre'),nombre),
-          h('div',{class:'fc-acts'},eb('Agregar con foto','camera',()=>agregarConFoto(nombre.value),'btn-gold'),eb('Agregar sin foto','plus',()=>{if(nombre.value.trim())hacer('persona_crear',{nombres:nombre.value},'Agregado')}))),
-          sec('Varios de una vez',null,h('div',{class:'field'},lista),h('div',{class:'fc-acts'},eb('Agregar todos','users',()=>{if(lista.value.trim())hacer('persona_crear',{nombres:lista.value},'Agregados')},'btn-gold'))));
-      }else{
-        const em=h('input',{value:'🏆',maxlength:'4'}),nm=h('input',{placeholder:'Ej. El más burlón del año',maxlength:'90'});
-        P.body.append(sec('Premio',null,h('div',{class:'field'},h('label',{},'Nombre'),nm),h('div',{class:'field'},h('label',{},'Ícono del premio'),em),
-          h('div',{class:'fc-acts'},eb('Agregar premio','plus',async()=>{if(nm.value.trim()&&await hacer('categoria_crear',{emoji:em.value,nombre:nm.value},'Premio agregado'))P.cerrar()},'btn-gold'))));
-      }
+  /* ---------- premios: se editan en la misma página y se guardan solos ---------- */
+  let cola=Promise.resolve(),enCola=0;
+  function guardarYa(accion,extra,estado){
+    enCola++;cambio++;estado.textContent='Guardando…';
+    cola=cola.then(async()=>{
+      let r=null;try{r=await api(accion,extra)}catch(e){ctx.toast(e.message)}
+      enCola--;cambio++;
+      if(r){estado.textContent='✓ Guardado';if(!enCola){D=r;oyentes.forEach(f=>f())}}
+      else{estado.textContent='No se guardó';if(!enCola){try{D=await api('panel');pintar()}catch(e){}}}
     });
+  }
+  function tarjetaPremio(id){
+    const cat=()=>D.categorias.find(x=>x.id===id),k=cat(),i=D.categorias.indexOf(k);
+    const estado=h('small',{class:'muted',role:'status'});
+    const tag=h('span',{class:'tag'});
+    const marca=()=>{const n=cat().finalistas.length;tag.className='tag '+(n?'confirmada':'pendiente');tag.textContent=n?n+' nominado'+(n===1?'':'s'):'Sin nominados'};
+    const em=h('input',{value:k.emoji,maxlength:'4','aria-label':'Ícono del premio',class:'mun-em'});
+    const nm=h('input',{value:sinNombre(k)?'':k.nombre,maxlength:'90',placeholder:'Escribe el nombre del premio','aria-label':'Nombre del premio',class:'mun-nm'});
+    em.onchange=nm.onchange=()=>{const c=cat();c.emoji=em.value.trim()||'🏆';c.nombre=nm.value.trim()||c.nombre;guardarYa('categoria_editar',{id,emoji:c.emoji,nombre:c.nombre},estado)};
+    nm.onkeydown=e=>{if(e.key==='Enter')nm.blur()};
+    const chips=D.personas.map(p=>{
+      const b=h('button',{type:'button',class:'mun-chip','aria-pressed':String(k.finalistas.includes(p.id))},av(p,'mun-av ch'),h('span',{},p.nombre),h('i',{'aria-hidden':'true'},'✓'));
+      b.onclick=()=>{const c=cat(),si=!c.finalistas.includes(p.id);c.finalistas=si?[...c.finalistas,p.id]:c.finalistas.filter(x=>x!==p.id);
+        b.setAttribute('aria-pressed',String(si));marca();guardarYa('nominados',{id,ids:c.finalistas},estado)};
+      return b});
+    const despues=(accion,extra)=>cola.then(()=>hacer(accion,extra));
+    marca();
+    return h('div',{class:'card dp w6 mun-premio'},
+      h('div',{class:'mun-cab'},h('div',{},h('small',{class:'muted'},'Premio '+(i+1)+' de '+D.categorias.length)),estado,tag),
+      h('div',{class:'mun-titulo'},em,nm),
+      h('small',{class:'muted'},D.personas.length?'Toca para nominar (lo ideal son 3):':'Primero agrega participantes.'),
+      h('div',{class:'mun-chips'},chips),
+      h('div',{class:'mun-bts'},eb('Subir','up',()=>despues('categoria_mover',{id,dir:-1})),eb('Bajar','download',()=>despues('categoria_mover',{id,dir:1})),
+        eb('Borrar','trash',()=>{if(confirm('¿Borrar este premio y sus votos?'))despues('categoria_borrar',{id})},'btn-red')));
   }
 
   /* ---------- la pantalla (TV) ---------- */
@@ -331,10 +333,7 @@ window.FaroMunoz=(function(){
         if(!l.length)g.append(vacio(t?'Nada coincide':'Todavía no hay participantes',t?'Prueba con otro nombre.':'Toca “Agregar”.'));
       }else if(seg==='cats'){
         const l=D.categorias.filter(k=>norm(k.nombre).includes(t));
-        l.forEach(k=>{const noms=k.finalistas.map(persona).filter(Boolean),i=D.categorias.indexOf(k);
-          g.append(h('div',{class:'card dp w6'},h('div',{class:'mun-cab'},h('div',{},h('h3',{},k.emoji+' '+k.nombre),h('small',{class:'muted'},sinNombre(k)?'Sin nombre todavía':'Premio '+(i+1)+' de '+D.categorias.length)),h('span',{class:'tag '+(noms.length?'confirmada':'pendiente')},noms.length?noms.length+' nominado'+(noms.length===1?'':'s'):'Sin nominados')),
-            h('div',{class:'plist',style:'margin-top:8px'},noms.map(p=>h('div',{class:'prow',onclick:()=>fichaPersona(p.id)},av(p,'mun-av ch'),h('span',{style:'flex:1;min-width:0'},p.nombre)))),
-            h('div',{class:'mun-bts'},eb('Elegir nominados','users',()=>elegirNominados(k),'btn-gold'),eb('Abrir ficha','folder',()=>fichaCategoria(k.id)))))});
+        l.forEach(k=>g.append(tarjetaPremio(k.id)));
         if(!l.length)g.append(vacio(t?'Nada coincide':'Todavía no hay premios',t?'Prueba con otro nombre.':'Toca “Agregar premio”.'));
       }else{
         const tit=h('input',{value:c.titulo,maxlength:'60'}),cod=h('input',{type:'checkbox',checked:c.pedir_codigo,onchange:ev=>hacer('config',{pedir_codigo:ev.target.checked})});
