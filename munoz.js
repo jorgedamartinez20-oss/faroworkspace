@@ -79,7 +79,7 @@ window.FaroMunoz=(function(){
 .esc .linea{width:18cqw;height:2px;background:#ffffff1c;overflow:hidden}.esc .linea i{display:block;width:40%;height:100%;background:var(--ac);animation:munCorre 1.4s cubic-bezier(.6,0,.3,1) infinite}
 .mun-telon{position:absolute;inset:0;z-index:3;background:linear-gradient(160deg,var(--bg2),var(--bg) 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.5cqh;animation:munTelon var(--t) both;pointer-events:none}
 .mun-telon b{font:200 min(4cqw,7cqh) Jost,system-ui,sans-serif}
-.mung .mandos{position:absolute;right:13px;bottom:13px;display:flex;gap:8px;opacity:.3;z-index:4}.mung .mandos:hover,.mung .mandos:focus-within{opacity:1}.mung .mandos [hidden]{display:none}.mung .mandos input{width:96px;accent-color:var(--ac)}.mung .mandos button{font:inherit;padding:9px 16px;border-radius:999px;border:1px solid var(--ac);background:var(--bg);color:var(--txt);cursor:pointer}
+.mung .mandos{position:absolute;right:13px;bottom:13px;display:flex;gap:8px;opacity:.3;z-index:4}.mung .mandos:hover,.mung .mandos:focus-within{opacity:1}.mun-sub{margin:4px 0 12px;padding:11px 14px;border-radius:12px;border:1px solid #8883}.mun-sub b{font-weight:500}.mun-sub.lista{border-color:#2e8b57;background:#2e8b5718}.mun-sub.error{border-color:#b3261e;background:#b3261e14}.mun-sub .riel{height:8px;margin-top:8px;border-radius:8px;background:#8883;overflow:hidden}.mun-sub .riel[hidden]{display:none}.mun-sub .riel i{display:block;height:100%;background:#b8975a;transition:width .3s}.mung .mandos [hidden]{display:none}.mung .mandos input{width:96px;accent-color:var(--ac)}.mung .mandos button{font:inherit;padding:9px 16px;border-radius:999px;border:1px solid var(--ac);background:var(--bg);color:var(--txt);cursor:pointer}
 .munc{position:absolute;top:-4cqh;width:.55cqw;height:2.4cqh;filter:blur(.12cqh);border-radius:2px;background:var(--ac);animation:munCae 3.6s linear both;pointer-events:none;z-index:3}.munc:nth-of-type(3n){width:1cqw;height:1.3cqh}.munc.canon{top:100%;animation:munCanon 3.2s cubic-bezier(.15,.7,.45,1) both}
 @keyframes munCanon{0%{transform:translate(0,0) rotate(0)}45%{transform:translate(var(--x),var(--y)) rotate(420deg);opacity:1}100%{transform:translate(calc(var(--x)*1.25),8cqh) rotate(960deg);opacity:0}}
 .vista{display:flex;flex-wrap:wrap;gap:13px;justify-content:center;align-items:flex-start;width:100%}.vista .izq{width:min(640px,100%);display:flex;flex-direction:column;align-items:stretch;gap:13px}.vista .tv{box-sizing:border-box;width:100%;flex:none;aspect-ratio:16/9;border:5px solid #000;border-radius:13px;overflow:hidden}.vista iframe{width:min(360px,100%);height:680px;border:5px solid #000;border-radius:32px;background:#222830}
@@ -320,6 +320,23 @@ window.FaroMunoz=(function(){
   }
   const avanzar=()=>{const c=D.config;return c.estado==='envivo'?hacer('avanzar',{cat:c.cat_actual,fase:c.fase}):hacer('vivo_ir')};
   let sonido=null;
+  let subida={estado:'',pct:0,msg:''};
+  const tarjetas=new Set();
+  const avisoSalir=ev=>{ev.preventDefault();ev.returnValue=''};
+  function estadoMusica(){
+    const caja=h('div',{class:'mun-sub',role:'status','aria-live':'polite'}),texto=h('b',{}),barra=h('i',{}),riel=h('div',{class:'riel'},barra);caja.append(texto,riel);
+    const ver=()=>{const e=subida.estado,lista=!!D.config.musica;
+      caja.className='mun-sub '+(e||(lista?'lista':'nada'));
+      texto.textContent=e==='subiendo'?'⬆ Subiendo… '+subida.pct+'% · no cerrés esta pantalla':e==='guardando'?'Guardando…':e==='error'?'✕ No se subió: '+subida.msg:lista?'✓ Música subida y lista':'Todavía no hay música';
+      riel.hidden=e!=='subiendo'&&e!=='guardando';barra.style.width=subida.pct+'%'};
+    tarjetas.forEach(f=>{if(!f.caja.isConnected)tarjetas.delete(f)});ver.caja=caja;tarjetas.add(ver);ver();return caja;
+  }
+  const marca=s=>{Object.assign(subida,s);tarjetas.forEach(f=>f())};
+  const ponerParte=(url,tipo,trozo,avance)=>new Promise((ok,mal)=>{
+    const x=new XMLHttpRequest();x.open('PUT',url);x.setRequestHeader('Content-Type',tipo);
+    x.upload.onprogress=ev=>avance(ev.loaded);
+    x.onload=()=>x.status<300?ok():mal(new Error('el servidor no aceptó el audio. Probá de nuevo.'));
+    x.onerror=x.onabort=()=>mal(new Error('se cortó la conexión. Probá de nuevo.'));x.send(trozo)});
   // Si la canción se subió en partes, se juntan aquí antes de sonar.
   let armada={u:'',src:null};
   function fuenteMusica(u){
@@ -474,19 +491,23 @@ window.FaroMunoz=(function(){
         const archivo=h('input',{type:'file',accept:'audio/*,.mp3,.m4a,.aac,.wav,.ogg',hidden:true,onchange:async ev=>{
           const f=ev.target.files[0];if(!f)return;const ext=f.name.split('.').pop().toLowerCase();
           const tipo=f.type||({mp3:'audio/mpeg',m4a:'audio/mp4',aac:'audio/aac',wav:'audio/wav',ogg:'audio/ogg'})[ext];
-          const PARTE=45*1024*1024,total=Math.ceil(f.size/PARTE),rutas=[];
+          const PARTE=45*1024*1024,total=Math.ceil(f.size/PARTE),rutas=[];ev.target.value='';
+          if(subida.estado==='subiendo'||subida.estado==='guardando')return;
+          let luz=null;try{luz=await navigator.wakeLock.request('screen')}catch(e){}
+          window.addEventListener('beforeunload',avisoSalir);marca({estado:'subiendo',pct:0,msg:''});
           try{
             for(let n=0;n<total;n++){
-              ctx.toast(total>1?'Subiendo música… parte '+(n+1)+' de '+total:'Subiendo música…');
-              const s=await api('musica_subir',{ext});
-              const res=await fetch(s.url,{method:'PUT',headers:{'Content-Type':tipo},body:f.slice(n*PARTE,(n+1)*PARTE,tipo)});
-              if(!res.ok)throw new Error('No se pudo subir el audio. Probá de nuevo.');
+              const s=await api('musica_subir',{ext}),trozo=f.slice(n*PARTE,(n+1)*PARTE,tipo);
+              await ponerParte(s.url,tipo,trozo,van=>marca({pct:Math.min(99,Math.floor((n*PARTE+van)/f.size*100))}));
               rutas.push(s.ruta);
             }
-            await hacer('musica_guardar',{rutas},'Música lista')}
-          catch(e){ctx.toast(e.message)}ev.target.value=''}});
+            marca({estado:'guardando',pct:100});
+            if(!await hacer('musica_guardar',{rutas},'Música lista'))throw new Error('no se pudo guardar. Probá de nuevo.');
+            marca({estado:''})}
+          catch(e){marca({estado:'error',msg:e.message});ctx.toast('No se subió la música')}
+          window.removeEventListener('beforeunload',avisoSalir);if(luz)luz.release().catch(()=>{})}});
         g.append(h('div',{class:'card dp w12'},h('h3',{},'Música de la pantalla'),h('p',{class:'muted'},'Suena en bucle desde la Pantalla principal, sin mostrar el nombre. En los teléfonos no suena.'),
-          c.musica?h('p',{class:'muted'},'✓ Música cargada'):null,
+          estadoMusica(),
           h('div',{class:'mun-bts'},archivo,eb(c.musica?'Cambiar música':'Subir música','plus',()=>archivo.click(),'btn-gold'),
             c.musica?eb('Quitar','trash',()=>{if(confirm('¿Quitar la música?'))hacer('musica_guardar',{rutas:[]},'Música quitada')},'btn-red'):null)));
         g.append(h('div',{class:'card dp w6'},h('h3',{},'Estilo de la gala'),h('p',{class:'muted'},'Cambia la pantalla y los teléfonos.'),h('div',{class:'mun-bts'},Object.entries(ESTILOS).map(([k,v])=>eb((c.estilo===k?'✓ ':'')+v[0],null,()=>hacer('config',{estilo:k},'Estilo: '+v[0]),c.estilo===k?'btn-gold':'btn-ghost')))),
