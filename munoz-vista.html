@@ -90,6 +90,8 @@ button{position:relative}
 @keyframes seva{to{transform:rotateY(90deg) scale(.8);opacity:0;filter:blur(8px)}}
 @keyframes llega{0%{transform:rotateY(-90deg) scale(.7);opacity:0;filter:blur(10px)}100%{transform:none;opacity:1;filter:blur(0)}}
 @keyframes nombre{from{opacity:0;transform:translateY(14px);filter:blur(6px)}}
+#cortina b.num{font-size:58px;font-weight:200;color:var(--ac2)}
+#cortina .cual{max-width:320px;margin:0 auto;padding:0 8px;font-size:24px;line-height:1.3;font-weight:300;color:var(--txt);text-align:center}
 @keyframes mece{50%{transform:translateY(-7px)}}
 .lista{display:grid;gap:11px;margin-top:21px}
 .nom{display:grid;grid-template-columns:68px minmax(0,1fr) 26px;align-items:center;gap:15px;width:100%;text-align:left;padding:11px 16px 11px 11px;background:var(--card2);border:1px solid rgba(255,255,255,.09);border-radius:22px;box-shadow:0 12px 22px -16px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.06);transition:transform .25s cubic-bezier(.2,1.5,.4,1),border-color .25s,background .25s,box-shadow .35s}
@@ -160,7 +162,7 @@ async function api(body){
   const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Algo falló. Intentá otra vez.');return j;
 }
 const trofeo=(n,cls)=>'<svg class="tro '+(cls||'flota')+'" width="'+n+'" height="'+n+'" viewBox="0 0 96 96" aria-hidden="true"><path class="copa" d="M28 14h40v18c0 14-9 24-20 24S28 46 28 32V14z"/><path d="M28 20H16v5c0 10 6 16 15 17M68 20h12v5c0 10-6 16-15 17"/><path d="M48 56v14M38 82h20l-3-12H41l-3 12zM30 82h36"/><path d="M48 24l3 6 6 1-4.5 4 1 6-5.5-3-5.5 3 1-6-4.5-4 6-1z"/>'+[[10,10,1],[86,8,.8],[90,52,.55],[8,56,.65]].map((c,i)=>'<g transform="translate('+c[0]+' '+c[1]+') scale('+c[2]+')"><path class="chispa" style="animation-delay:'+i*.55+'s" d="M0-8L2-2 8 0 2 2 0 8-2 2-8 0-2-2z"/></g>').join('')+'</svg>';
-function abrirCortina(texto){clearTimeout(tCort);tCort=0;cort.innerHTML=trofeo(110)+'<b>'+esc(texto)+'</b><div class="carga"><i></i></div>';cort.classList.add('ver')}
+function abrirCortina(texto,premio){clearTimeout(tCort);tCort=0;cort.innerHTML=trofeo(110)+'<b'+(premio?' class="num"':'')+'>'+esc(texto)+'</b>'+(premio?'<p class="cual">'+esc(premio)+'</p>':'')+'<div class="carga"><i></i></div>';cort.classList.add('ver')}
 function cerrarCortina(ms){clearTimeout(tCort);tCort=setTimeout(()=>{tCort=0;cort.classList.remove('ver');animar()},ms||0)}
 function animar(){clearTimeout(tEntra);app.classList.remove('entra');void app.offsetWidth;app.classList.add('entra');tEntra=setTimeout(()=>app.classList.remove('entra'),2600)}
 const persona=id=>D.personas.find(p=>p.id===id);
@@ -195,7 +197,7 @@ let revela={k:'',t:[]};
 const azarFijo=s=>{let h=7;for(const c of s)h=(h*31+c.charCodeAt(0))%100003;return h};
 function presentacion(v,noms){
   const l=[...noms].sort((a,b)=>azarFijo(v.cat.id+a.id)-azarFijo(v.cat.id+b.id)),k=v.cat.id+l.length;
-  if(revela.k!==k)revela={k,t:l.map((p,i)=>(2.2+i*1.8-(v.hace||0)/1000).toFixed(2))};
+  if(revela.k!==k)revela={k,t:l.map((p,i)=>(5.6+i*1.8-(v.hace||0)/1000).toFixed(2))};
   return '<div class="trio'+(l.length===2?' dos':'')+'">'+l.map((p,i)=>'<div class="nomi" style="--t:'+revela.t[i]+'s;--f:'+(-i*1.3)+'s"><div class="giro"><span class="f incog">?</span>'+cara(p)+'</div><b>'+esc(p.nombre)+'</b></div>').join('')+'</div>';
 }
 function vivo(){
@@ -281,7 +283,10 @@ function recibir(d){
   if(cambio||empieza){
     let [t,ms]=empieza?['La gala comienza',1800]:TELON[ahora.fase]||TELON.espera;
     if(ahora.fase==='tercero'&&ahora.revelado&&ahora.revelado.lugar===2)t='Y en segundo lugar…';
-    abrirCortina(t);ver();cerrarCortina(ms);
+    // Al presentar un premio se deja tiempo para leerlo.
+    const presenta=ahora.fase==='espera';
+    if(presenta){t='Premio '+ahora.indice;ms=Math.max(1500,5000-(ahora.hace||0))}
+    abrirCortina(t,presenta?ahora.cat.nombre:'');ver();cerrarCortina(ms);
     celebrar(ahora,ms);
   }else{celebrar(ahora,900);ver();if(cort.classList.contains('ver')&&!ocupado&&!tCort)cerrarCortina(700)}
 }

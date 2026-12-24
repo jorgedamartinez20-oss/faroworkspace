@@ -68,6 +68,7 @@ window.FaroMunoz=(function(){
 .esc .nomi .giro .c:not(.incog){animation:munLlega .9s calc(var(--t) + .4s) cubic-bezier(.2,1.5,.4,1) both;box-shadow:0 0 0 .35cqh var(--ac),0 0 7cqh -1cqh var(--ac)}
 .esc .nomi b{font-weight:300;animation:munSubir .7s calc(var(--t) + .8s) both}
 .esc.presenta .raya{display:none}
+.mun-telon.premio b{font-size:min(9cqw,15cqh);font-weight:200;color:var(--ac)}.mun-telon.premio p{margin:0;max-width:82cqw;font-size:min(4.4cqw,7.4cqh);line-height:1.25;font-weight:300;color:var(--txt)}
 @keyframes munSeva{to{transform:rotateY(90deg) scale(.8);opacity:0;filter:blur(1.2cqh)}}
 @keyframes munLlega{0%{transform:rotateY(-90deg) scale(.7);opacity:0;filter:blur(1.6cqh)}100%{transform:none;opacity:1;filter:blur(0)}}
 @keyframes munMeceN{50%{transform:translateY(-1.3cqh)}}
@@ -266,7 +267,7 @@ window.FaroMunoz=(function(){
   // Mismas reglas que el servidor: lugar = 1 + cuántos tienen más votos.
   const puestos=(ids,n)=>ids.map(id=>({id,votos:n[id]||0})).sort((a,b)=>b.votos-a.votos).map((x,_,l)=>Object.assign(x,{lugar:1+l.filter(y=>y.votos>x.votos).length}));
   const revelar=res=>{if(!res.length||!res[0].votos)return null;let t=res.filter(r=>r.lugar===3);if(!t.length)t=res.filter(r=>r.lugar===2);return t.length?{lugar:t[0].lugar,ids:t.map(r=>r.id),votos:t[0].votos}:null};
-  const paso=d=>d.fase==='cerrada'?(d.rev?(d.rev.lugar===3?'Mostrar tercer lugar':'Mostrar segundo lugar'):'Mostrar ganador'):d.fase==='ganador'&&d.indice===d.total?'Terminar la gala':PASOS[d.fase];
+  const paso=d=>d.fase==='cerrada'?(d.rev?(d.rev.lugar===3?'Mostrar tercer lugar':'Mostrar segundo lugar'):'Mostrar ganador'):d.fase==='ganador'?(d.indice===d.total?'Terminar la gala':'Premio '+(d.indice+1)):PASOS[d.fase];
   const etapas=fase=>{const n=ETAPAS.findIndex(e=>e[0]===fase);return h('div',{class:'mun-etapas'},ETAPAS.map((e,i)=>h('span',{class:i===n?'ahora':i<n?'ya':''},e[1])))};
   const grafica=d=>{const max=Math.max(1,...d.res.map(r=>r.votos));return h('div',{class:'mun-graf'},d.res.map(r=>{const p=d.noms.find(x=>x.id===r.id);return h('div',{},h('span',{},p?p.nombre:''),h('b',{},r.votos+(r.votos===1?' voto':' votos')),h('i',{},h('u',{style:'width:'+r.votos/max*100+'%'})))}))};
   function escenaDe(o){const res=puestos(o.noms.map(p=>p.id),o.n);return Object.assign(o,{res,rev:revelar(res),ganadores:o.fase==='ganador'&&res[0]&&res[0].votos?o.noms.filter(p=>res.find(r=>r.id===p.id).lugar===1):[]})}
@@ -293,9 +294,9 @@ window.FaroMunoz=(function(){
       // Cortina con trofeo al cambiar de paso.
       const marca=[d.estado,d.fase,d.cat&&d.cat.id].join(),cambio=antes&&marca!==antes&&d.estado==='envivo';antes=marca;
       relojes.forEach(clearTimeout);relojes=[];o.querySelectorAll('.mun-telon,.munc').forEach(x=>x.remove());
-      const t=cambio?(d.fase==='ganador'?2.8:d.fase==='tercero'?2.2:1.6):0;
-      if(t){const msg=d.fase==='tercero'?'Y en '+(d.rev&&d.rev.lugar===2?'segundo':'tercer')+' lugar…':{espera:'Siguiente premio',votando:'Se abre la votación',cerrada:'Cerrando la votación',ganador:'Y el premio es para…'}[d.fase];
-        const telon=h('div',{class:'mun-telon',style:'--t:'+t+'s'},trofeo(24),h('b',{},msg));o.append(telon);relojes.push(setTimeout(()=>telon.remove(),t*1000+100))}
+      const t=cambio?(d.fase==='espera'?Math.max(1.6,5-(d.hace||0)/1000):d.fase==='ganador'?2.8:d.fase==='tercero'?2.2:1.6):0;
+      if(t){const presenta=d.fase==='espera',msg=presenta?'Premio '+d.indice:d.fase==='tercero'?'Y en '+(d.rev&&d.rev.lugar===2?'segundo':'tercer')+' lugar…':{votando:'Se abre la votación',cerrada:'Cerrando la votación',ganador:'Y el premio es para…'}[d.fase];
+        const telon=h('div',{class:'mun-telon'+(presenta?' premio':''),style:'--t:'+t+'s'},trofeo(24),h('b',{},msg),presenta?h('p',{},d.cat.nombre):null);o.append(telon);relojes.push(setTimeout(()=>telon.remove(),t*1000+100))}
       const del=t?t*.82:0;o.style.setProperty('--del',del+'s');
       dentro.textContent='';o.classList.toggle('muchos',d.noms.length>4);
       const pon=(...k)=>dentro.append(...k);
@@ -313,7 +314,7 @@ window.FaroMunoz=(function(){
       o.classList.toggle('presenta',d.fase==='espera');
       if(d.fase==='espera'){
         const azar=s=>{let n=7;for(const c of s)n=(n*31+c.charCodeAt(0))%100003;return n},l=[...d.noms].sort((a,b)=>azar(d.cat.id+a.id)-azar(d.cat.id+b.id));
-        pon(h('h2',{class:'brillo'},'Los nominados son…'),h('div',{class:'trio'+(l.length===2?' dos':'')},l.map((p,i)=>h('div',{class:'nomi',style:'--t:'+(2.2+i*1.8-(d.hace||0)/1000).toFixed(2)+'s;--f:'+(-i*1.3)+'s'},h('div',{class:'giro'},h('div',{class:'c incog'},'?'),circulo(p)),h('b',{},p.nombre)))))}
+        pon(h('h2',{class:'brillo'},'Los nominados son…'),h('div',{class:'trio'+(l.length===2?' dos':'')},l.map((p,i)=>h('div',{class:'nomi',style:'--t:'+(5.6+i*1.8-(d.hace||0)/1000).toFixed(2)+'s;--f:'+(-i*1.3)+'s'},h('div',{class:'giro'},h('div',{class:'c incog'},'?'),circulo(p)),h('b',{},p.nombre)))))}
       else if(d.fase==='votando')pon(fila(d.noms),h('h2',{class:'cuantos'},''),caritas(),h('div',{class:'faltan brillo'},''));
       else if(d.fase==='cerrada')pon(trofeo(30),h('h2',{},'Contando los votos…'),h('div',{class:'linea'},h('i')));
       else if(d.fase==='tercero'&&d.rev){const q=d.rev.ids.map(persona).filter(Boolean);
@@ -441,7 +442,7 @@ window.FaroMunoz=(function(){
       sig.textContent=enSala?'Empezar la gala':fin?'Empezar de nuevo':paso(d);todo.textContent=auto?'Detener':'Ver todo solo';
     };
     const parar=()=>{clearInterval(goteo);goteo=0};
-    const seguirAuto=()=>{clearTimeout(tAuto);if(!auto)return;tAuto=setTimeout(()=>{if(fin){auto=false;pintaV();return}avanza()},enSala?Math.max(6000,gente.length*450+2000):fase==='votando'?Math.max(6000,gente.length*550+2500):fase==='ganador'?8000:fase==='espera'?9500:5000)};
+    const seguirAuto=()=>{clearTimeout(tAuto);if(!auto)return;tAuto=setTimeout(()=>{if(fin){auto=false;pintaV();return}avanza()},enSala?Math.max(6000,gente.length*450+2000):fase==='votando'?Math.max(6000,gente.length*550+2500):fase==='ganador'?8000:fase==='espera'?13000:5000)};
     const llegan=()=>{parar();unidos=yo?[yo]:[];goteo=setInterval(()=>{if(!o.isConnected){parar();return}const f=gente.find(p=>!unidos.includes(p.id)&&p.id!==suplente);if(!f){parar();return}unidos=[...unidos,f.id];pintaV()},900)};
     const avanza=()=>{
       parar();
