@@ -4060,11 +4060,11 @@ function avisosCalcular(){
   const tr=L('tar').filter(x=>x.estado==='hecha');
   if(PREF.nTar&&tr.length)out.push({id:'tar',n:tr.length,i:'clipboard',t:tr.length+' tarea(s) por revisar',d:'Entregadas por tus alumnos',go:'aca',hot:false});
   if(PREF.nCon&&typeof CT!=='undefined'&&CT.cargado){
-    const hoyP=CT.cont.filter(p=>p.fecha===t&&!p.c_publicado&&!CT.pz.some(z=>z.fecha===t));
+    const hoyP=CT.cont.filter(p=>p.fecha===t&&p.aprobacion!=='pendiente'&&!p.c_publicado&&!CT.pz.some(z=>z.fecha===t));
     if(hoyP.length)out.push({id:'con-hoy',n:hoyP.length,i:'clipboard',t:'Hoy toca publicar',d:hoyP[0].titulo,go:'con',hot:true});
     const zh=CT.pz.filter(z=>z.fecha===t&&!z.subido_en);if(zh.length)out.push({id:'pz-hoy',n:zh.length,i:'upload',t:zh.length+' pieza(s) por subir hoy',d:zh.map(pzEtq).join(' · ').slice(0,70),go:'con',dia:t,hot:true});
     const za=CT.pz.filter(pzPorAnalizar);if(za.length)out.push({id:'pz-an',n:za.length,i:'trend',t:'Llena los analíticos de '+za.length+' pieza(s)',d:'Subidas hace 2 días o más · '+lbDia(za[0].fecha),go:'con',dia:za[0].fecha,hot:true});
-    const atras=CT.cont.filter(p=>p.fecha<t&&!p.c_publicado).length;
+    const atras=CT.cont.filter(p=>p.fecha<t&&p.aprobacion!=='pendiente'&&!p.c_publicado).length;
     if(atras)out.push({id:'con-atras',n:atras,i:'clipboard',t:atras+' publicación(es) sin marcar como publicada',d:'Del calendario de contenido',go:'con',hot:false});
     const gr=CT.ses.find(s=>!s.hecha&&s.fecha_fin>=t&&recDias(s.fecha_ini,t)<=1);
     if(gr)out.push({id:'con-gra-'+gr.codigo,n:1,i:'camera',t:'Sesión de grabación '+gr.codigo,d:lbDia(gr.fecha_ini)+(gr.prepara?' · '+gr.prepara.slice(0,60):''),go:'con',hot:true});
@@ -4263,12 +4263,16 @@ async function ctPatch(tabla,lista,id,body,col){
 async function ctCheck(p,k,v){
   const b={['c_'+k]:v,actualizado:new Date().toISOString()};if(k==='publicado')b.publicado_en=v?new Date().toISOString():null;
   if(await ctPatch('contenido','cont',p.id,b)){ctPintar();try{avisosPintar()}catch(e){}}}
+const MES_L=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const FRENTES={corporativo:'Corporativo · David',familiar:'Familiar · Abby'};
+const ctMeses=()=>[...new Set([...CT.cont.map(p=>p.fecha.slice(0,7)),today().slice(0,7)])].sort().map(k=>[k,MES_L[+k.slice(5)-1]+(k.slice(0,4)===today().slice(0,4)?'':' '+k.slice(2,4))]);
+const porAprobar=p=>p.aprobacion==='pendiente';
 const pilarBar=p=>(PILARES[p.pilar]||['','var(--line)'])[1];
 
 /* ========== página CONTENIDO ========== */
 function renderCon(){
   const root=$('#con-body');if(!root)return;root.textContent='';const t=today(),C=CT.cont;
-  root.append(el('div',{class:'dh'},el('div',{},el('h1',{},'Planificación de contenido'),el('p',{class:'muted'},'Faro Studios · Oct–Dic 2026 · '+C.length+' publicaciones')),
+  root.append(el('div',{class:'dh'},el('div',{},el('h1',{},'Planificación de contenido'),el('p',{class:'muted'},'Faro Studios · '+C.length+' publicaciones')),
     el('div',{style:'display:flex;gap:8px;flex-wrap:wrap;align-items:center'},
       el('button',{class:'btn btn-gold btn-sm',type:'button',onclick:()=>ctEditor(null)},icoEl('plus'),' Nueva publicación'),
       el('button',{class:'btn btn-ghost btn-sm',type:'button',onclick:()=>{CT.cargado=false;ctCargar();toast('Actualizando…')}},icoEl('refresh'),' Actualizar'))));
@@ -4285,10 +4289,23 @@ function renderCon(){
     kp('mic','Por grabar',String(porGrabar.length),'Videos y escenas sin grabar','','k2'),
     kp('layers','Carruseles por hacer',String(porDisenar.length),porDisenar.filter(p=>p.formato==='carrusel_yo').length+' de Claude · '+porDisenar.filter(p=>p.formato==='carrusel_canva').length+' en Canva','','k5'),
     kp('flag','Material tuyo pendiente',String(matPend.length),prox?'Próximo: '+prox.titulo+' ('+lbDia(prox.fecha_limite)+')':'Todo entregado','','k6')));
-  const vistas=[['up','Subir a redes'],['cal','Calendario'],['sem','Esta semana'],['pen','Pendientes'],['gra','Grabaciones'],['mat','Material'],['res','Métricas']];
+  const np=C.filter(porAprobar).length;
+  const vistas=[...(np?[['apr','Por aprobar · '+np]]:[]),['up','Subir a redes'],['cal','Calendario'],['sem','Esta semana'],['pen','Pendientes'],['gra','Grabaciones'],['mat','Material'],['res','Métricas']];
   root.append(el('div',{style:'margin:16px 0 4px;display:flex;gap:10px;flex-wrap:wrap;align-items:center'},segEl(vistas,CT.vista,v=>{CT.vista=v;renderCon()})));
   const body=el('div',{});root.append(body);
-  ({up:vUp,cal:vCal,sem:vSem,pen:vPen,gra:vGra,mat:vMat,res:vRes})[CT.vista](body);
+  if(CT.vista==='apr'&&!np)CT.vista='cal';
+  ({apr:vApr,up:vUp,cal:vCal,sem:vSem,pen:vPen,gra:vGra,mat:vMat,res:vRes})[CT.vista](body);
+}
+async function ctAprobar(p){return ctPatch('contenido','cont',p.id,{aprobacion:'aprobado',actualizado:new Date().toISOString()})}
+function vApr(b){
+  const g=el('div',{class:'dgrid'});
+  [...Object.entries(FRENTES),['','Sin frente']].forEach(([k,n])=>{const L=CT.cont.filter(p=>porAprobar(p)&&(p.frente||'')===k);if(!L.length)return;
+    const c=el('div',{class:'card dp w6'},el('h3',{},n+' · '+L.length),el('p',{class:'sub'},'Propuesta por revisar. Toca el lápiz para cambiar fecha o tema.')),l=el('div',{class:'plist'});
+    L.forEach(p=>l.append(el('div',{class:'prow'},el('span',{style:'flex:1;min-width:0'},el('b',{style:'display:block;font-weight:400'},p.titulo),el('small',{class:'muted',style:'display:block;white-space:pre-line'},[lbDia(p.fecha)+' · '+(FORMATOS[p.formato]||[''])[0],p.descripcion,p.cta&&'CTA: '+p.cta,p.notas].filter(Boolean).join('\n'))),
+      el('button',{class:'btn btn-ghost btn-sm',type:'button','aria-label':'Editar',onclick:()=>ctEditor(p)},icoEl('edit')),
+      ME.owner?el('button',{class:'btn btn-gold btn-sm',type:'button',onclick:async()=>{if(await ctAprobar(p))renderCon()}},'Aprobar'):null)));
+    c.append(l);g.append(c)});
+  b.append(g);
 }
 function ctIconoFormato(f){return icoEl((FORMATOS[f]||['','file'])[1])}
 function ctDots(p){return el('span',{class:'cdots'},...ctPasos(p).map(([k,l,v])=>el('i',{class:v?'on':'',title:l+(v?' ✓':'')})))}
@@ -4300,6 +4317,7 @@ function ctCelda(iso,p,mesActual,t){
   c.style.setProperty('--pc',pilarBar(p));c.classList.add('tiene');
   c.append(el('span',{class:'ci'},ctIconoFormato(p.formato)),el('span',{class:'ct'},p.titulo));
   const ex=el('span',{class:'cx'});
+  if(porAprobar(p))ex.append(el('small',{class:'chh'},icoEl('flag'),'Por aprobar'));
   if(p.hito)ex.append(el('small',{class:'chh'},icoEl('star'),p.hito));
   const zp=CT.pz.filter(z=>z.fecha===iso);if(zp.length)ex.append(el('small',{class:'cl'+(zp.every(z=>z.subido_en)?' ok':'')},icoEl('upload'),zp.filter(z=>z.subido_en).length+'/'+zp.length+' subidas'));
   const lim=CT.mat.filter(m=>m.fecha_limite===iso);lim.forEach(m=>ex.append(el('small',{class:'cl'+(m.entregado?' ok':'')},icoEl('flag'),m.titulo)));
@@ -4307,7 +4325,7 @@ function ctCelda(iso,p,mesActual,t){
   c.append(ex,ctDots(p));return c;
 }
 function vCal(b){
-  const meses=[['2026-10','Octubre'],['2026-11','Noviembre'],['2026-12','Diciembre']],t=today();
+  const t=today(),meses=ctMeses();
   b.append(el('div',{style:'display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0 12px'},segEl(meses,CT.mes,v=>{CT.mes=v;renderCon()}),
     el('div',{class:'leg3',style:'margin:0 0 0 auto'},...Object.entries(PILARES).map(([k,[n,c]])=>el('span',{},el('i',{style:'background:'+c}),n)))));
   const [y,m]=CT.mes.split('-').map(Number),first=CT.mes+'-01',last=new Date(Date.UTC(y,m,0)).toISOString().slice(0,10);
@@ -4366,7 +4384,7 @@ function vMat(b){
   c.append(l);b.append(c);
 }
 function vRes(b){
-  const C=CT.cont,g=el('div',{class:'dgrid'}),vm=[['2026-10','oct'],['2026-11','nov'],['2026-12','dic']];
+  const C=CT.cont,g=el('div',{class:'dgrid'}),vm=ctMeses().slice(-4).map(([k,n])=>[k,n.slice(0,3).toLowerCase()]);
   const cat=p=>p.c_publicado?0:p.c_listo?1:(p.c_guion||p.c_grabado)?2:3;
   g.append(panel('w8','Avance por mes','Publicadas, listas, en proceso y pendientes',cBarras(vm.map(v=>v[1]),[
     {n:'Publicadas',c:'var(--c3)',v:vm.map(v=>C.filter(p=>p.fecha.startsWith(v[0])&&cat(p)===0).length)},{n:'Listas',c:'var(--c1)',v:vm.map(v=>C.filter(p=>p.fecha.startsWith(v[0])&&cat(p)===1).length)},
