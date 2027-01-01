@@ -916,7 +916,7 @@ summary{transition:color .18s}
 <script src="convenios.js?v=20261207a"></script>
 <script src="contratos.js?v=20261026a"></script>
 <script src="documentos.js?v=20261128d"></script>
-<script src="resenas-admin.js"></script>
+<script src="resenas-admin.js?v=20261231a"></script>
 <script src="cupones-admin.js"></script>
 <script src="seleccion-admin.js?v=20261205e"></script>
 <script src="recursos-docentes.js?v=20261026a"></script>
@@ -2405,7 +2405,10 @@ function rResenas(card){
   st.addEventListener('change',async()=>{try{await sitioSet('rv.'+n+'.s',st.value);toast('Estrellas guardadas')}catch(e){toast(e.message||'No se pudo guardar')}});
   card.append(detalle({titulo:'Reseña '+n,dest:'landing/resenas',previa,archivos:[{k:'img.t'+n,l:'Foto del cliente',t:'img'}],
     textos:[TX('rv.'+n+'.q','Opinión','Lo que dijo el cliente','area'),TX('rv.'+n+'.n','Nombre del cliente','Nombre'),TX('rv.'+n+'.r','Empresa o evento','Ej. Boda de Ana y Luis')],
-    extra:[el('button',{class:'btn btn-gold',type:'button',onclick:async()=>{if(!url){toast('Primero sube la foto');return}try{await sitioSet('rv.'+n+'.p',enc.get());toast('Encuadre guardado');await loadAc()}catch(e){toast(e.message||'No se pudo guardar')}}},icoEl('check'),' Guardar encuadre'),
+    extra:[puede('clientes')?el('button',{class:'btn btn-gold',type:'button',onclick:async()=>{
+        const f=await FaroResenas.elegirDeGaleria(rsnCtx(),{nombre:sitioVal('rv.'+n+'.n')});if(!f)return;
+        try{toast('Subiendo foto…');await sitioSet('img.t'+n,await sitioSubirArch({k:'img.t'+n,l:'Foto',t:'img'},'landing/resenas',f));await sitioSet('rv.'+n+'.p','');toast('Foto cargada');await loadAc()}catch(e){toast(e.message||'No se pudo subir la foto')}}},icoEl('image'),' Elegir de la galería'):null,
+      el('button',{class:'btn btn-gold',type:'button',onclick:async()=>{if(!url){toast('Primero sube la foto');return}try{await sitioSet('rv.'+n+'.p',enc.get());toast('Encuadre guardado');await loadAc()}catch(e){toast(e.message||'No se pudo guardar')}}},icoEl('check'),' Guardar encuadre'),
       el('label',{class:'muted',style:'display:inline-flex;align-items:center;gap:8px'},'Estrellas',st),
       (()=>{const g=el('select',{'aria-label':'Grupo'},el('option',{value:'per'},'Personas'),el('option',{value:'emp'},'Empresas'));g.value=sitioVal('rv.'+n+'.g')==='emp'?'emp':'per';
         const c=el('select',{'aria-label':'Categoría'});const pc=()=>{c.textContent='';c.append(el('option',{value:''},'Sin categoría'));RV_CATS[g.value].forEach(x=>c.append(el('option',{value:x},x)));c.value=sitioVal('rv.'+n+'.c')||''};pc();
@@ -5209,8 +5212,25 @@ function rsnCtx(){
     cfg:()=>AC.cfg,
     recargar:async()=>{try{const r=await api('/rest/v1/sitio_config?select=*');if(r.ok){AC.cfg={};(await r.json()).forEach(x=>AC.cfg[x.clave]=x.valor)}}catch(e){}try{renderSitio()}catch(e){}},
     subir:(f,k)=>sitioSubirArch({k:'img.'+k,l:'Foto',t:'img'},'landing/resenas',f),
-    base:()=>/\.github\.io$/.test(location.hostname)?ADMIN_URL.replace(/[^\/]*$/,'')+'comentario.html':'https://www.farostudios.net/comentario'};
+    base:()=>/\.github\.io$/.test(location.hostname)?ADMIN_URL.replace(/[^\/]*$/,'')+'comentario.html':'https://www.farostudios.net/comentario',
+    galeria:puede('clientes')?rsnGaleria:null};
 }
+/* fotos de las galerías de Entregas para usarlas como foto del cliente en una reseña (solo lectura) */
+const rsnGaleria={
+  async leer(q){const r=await api('/rest/v1/'+q);if(!r.ok)throw new Error(await errText(r));return r.json()},
+  async listar(){
+    const [c,p]=await Promise.all([this.leer('en_cuentas?select=user_id,nombre'),this.leer('en_proyectos?select=*&order=creado.desc')]);
+    return p.map(x=>({id:x.id,titulo:x.titulo||'Galería',cliente:(c.find(z=>z.user_id===x.cuenta_id)||{}).nombre||'Cliente'}));
+  },
+  async fotos(id){return (await this.leer('en_archivos?select=*&proyecto_id=eq.'+encodeURIComponent(id)+'&tipo=eq.imagen&order=orden.asc&limit=1000')).filter(a=>a.habilitado!==false)},
+  miniatura:(a,img)=>enMiniatura(a,img),
+  async archivo(a){
+    const r=await fetch(await matEnlace('privado',a.key,true,1));if(!r.ok)throw new Error('No se pudo leer la foto ('+r.status+')');
+    const b=await r.blob(),ext=(a.key.match(/\.[a-z0-9]+$/i)||['.jpg'])[0].toLowerCase();
+    const tipo=/^image\//.test(b.type)?b.type:'image/'+({'.png':'png','.webp':'webp','.avif':'avif'}[ext]||'jpeg');
+    return new File([b],'galeria'+ext,{type:tipo});
+  }
+};
 function rsnTab(){try{FaroResenas.iniciar($('#rsn-body'),rsnCtx())}catch(e){console.error(e);toast('No se pudo abrir Reseñas')}}
 /* ---------- Cupones (cupones-admin.js · sql/cupones.sql) ---------- */
 /* ---------- Music Pro (musicpro.js · sql/musicpro.sql · solo el director) ---------- */

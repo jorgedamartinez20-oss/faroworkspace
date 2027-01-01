@@ -225,8 +225,14 @@
     const enc = encuadre({ url: E.foto, pos: E.foto_pos, size: 230, onChange: p => { E.foto_pos = p; } });
     const fi = el('input', { type: 'file', accept: 'image/*', style: 'display:none' });
     fi.addEventListener('change', async () => { const f = fi.files[0]; if (!f) return; try { ctx.toast('Subiendo foto…'); E.foto = await ctx.subir(f, 'rs-' + r.id); E.foto_pos = POS0; enc.set(E.foto, E.foto_pos); pintarFotoAcc(); ctx.toast('Foto cargada. Encuádrala y guarda.'); } catch (e) { ctx.toast(e.message || 'No se pudo subir la foto'); } });
+    const desdeGaleria = async () => {
+      const cup = r.codigo && S.cup[r.codigo];
+      const f = await elegirDeGaleria(ctx, { nombre: E.nombre, proyectoId: cup && cup.proyecto_id });
+      if (!f) return;
+      try { ctx.toast('Subiendo foto…'); E.foto = await ctx.subir(f, 'rs-' + r.id); E.foto_pos = POS0; enc.set(E.foto, E.foto_pos); pintarFotoAcc(); ctx.toast('Foto cargada. Encuádrala y guarda.'); } catch (e) { ctx.toast(e.message || 'No se pudo subir la foto'); }
+    };
     const fotoAcc = el('div', { class: 'acts' });
-    const pintarFotoAcc = () => { fotoAcc.textContent = ''; fotoAcc.append(btn(E.foto ? 'Cambiar foto' : 'Cargar foto', 'upload', () => fi.click(), 'btn-gold'), E.foto ? btn('Quitar', 'trash', () => { E.foto = ''; enc.set('', POS0); pintarFotoAcc(); }, 'btn-red') : null, fi); };
+    const pintarFotoAcc = () => { fotoAcc.textContent = ''; fotoAcc.append(btn('Subir foto', 'upload', () => fi.click(), 'btn-gold'), ctx.galeria ? btn('Elegir de la galería', 'image', desdeGaleria, 'btn-gold') : null, E.foto ? btn('Quitar', 'trash', () => { E.foto = ''; enc.set('', POS0); pintarFotoAcc(); }, 'btn-red') : null, fi); };
     pintarFotoAcc();
     const izq = el('div', { class: 'rs-foto' }, el('h4', {}, 'Foto del cliente'), enc.el, fotoAcc);
     /* campos */
@@ -318,6 +324,66 @@
       el('p', { class: 'muted' }, 'Pon aquí el número de reseñas reales que tienes recibidas y no estás mostrando. Déjalo vacío para ocultarlo.')),
       btn('Guardar contador', 'check', async () => { try { const v = parseInt(mas.value, 10); await setCfg('rv.mas', v > 0 ? String(v) : ''); await ctx.recargar(); ctx.toast(v > 0 ? 'Contador guardado' : 'Contador oculto'); } catch (e) { ctx.toast(e.message || 'No se pudo guardar'); } }, 'btn-gold'));
     return c;
+  }
+
+  /* ---------- foto del cliente tomada de su galería de Entregas ----------
+     Devuelve una copia (File) del original elegido, o null si se cierra. La galería no se modifica. */
+  const sinAcentos = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  function elegirDeGaleria(c, sug) {
+    css(); sug = sug || {};
+    return new Promise(res => {
+      let vivo = true, turno = 0, ocupado = false, obs = null;
+      const cuerpo = el('div', { class: 'rs-gb' });
+      const cerrar = v => { if (!vivo) return; vivo = false; obs && obs.disconnect(); m.remove(); document.removeEventListener('keydown', tecla); res(v || null); };
+      const tecla = e => { if (e.key === 'Escape') cerrar(); };
+      const m = el('div', { class: 'rs-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Elegir foto de la galería' },
+        el('div', { class: 'rs-mc' }, el('div', { class: 'rs-mh' }, el('h3', {}, ico('image'), ' Elegir de la galería'), btn('', 'x', () => cerrar())), cuerpo));
+      m.addEventListener('mousedown', e => { if (e.target === m) cerrar(); });
+      document.addEventListener('keydown', tecla); document.body.append(m);
+      cuerpo.append(el('p', { class: 'muted' }, 'Cargando galerías…'));
+
+      /* coincidencia con la reseña: primero la galería de su código y luego las que comparten nombre */
+      const palabras = sinAcentos(sug.nombre).split(/\s+/).filter(w => w.length > 2);
+      const puntos = g => (g.id === sug.proyectoId ? 100 : 0) + palabras.filter(w => sinAcentos(g.cliente + ' ' + g.titulo).split(/[^a-z0-9]+/).includes(w)).length;
+
+      async function lista(galerias) {
+        turno++; obs && obs.disconnect(); cuerpo.textContent = '';
+        const q = el('input', { type: 'search', placeholder: 'Buscar por cliente o galería', 'aria-label': 'Buscar galería' });
+        const ul = el('div', { class: 'rs-gl' });
+        const pinta = () => {
+          const t = sinAcentos(q.value.trim()); ul.textContent = '';
+          const l = galerias.map(g => ({ g, p: puntos(g) })).filter(x => !t || sinAcentos(x.g.cliente + ' ' + x.g.titulo).includes(t)).sort((a, b) => b.p - a.p);
+          if (!l.length) ul.append(el('p', { class: 'muted' }, galerias.length ? 'No hay galerías con ese nombre.' : 'Todavía no hay galerías en Entregas.'));
+          l.forEach(x => ul.append(el('button', { type: 'button', class: 'rs-g' + (x.p ? ' sug' : ''), onclick: () => fotos(galerias, x.g) }, el('b', {}, x.g.cliente), el('small', { class: 'muted' }, x.g.titulo), x.p ? el('i', {}, 'Coincide') : null)));
+        };
+        q.addEventListener('input', pinta); cuerpo.append(q, ul); pinta();
+      }
+
+      async function fotos(galerias, g) {
+        const yo = ++turno; obs && obs.disconnect(); cuerpo.textContent = '';
+        const aviso = el('p', { class: 'muted' }, 'Cargando fotos…');
+        cuerpo.append(el('div', { class: 'acts' }, btn('← Otra galería', null, () => { if (!ocupado) lista(galerias); })), el('b', {}, g.cliente + ' · ' + g.titulo), aviso);
+        let fs;
+        try { fs = await c.galeria.fotos(g.id); } catch (e) { if (vivo && yo === turno) aviso.textContent = e.message || 'No se pudieron cargar las fotos'; return; }
+        if (!vivo || yo !== turno) return;
+        aviso.textContent = fs.length ? 'Toca la foto que quieres usar. La galería del cliente no cambia.' : 'Esta galería no tiene fotos.';
+        const grid = el('div', { class: 'rs-gf' }); cuerpo.append(grid);
+        /* las miniaturas se piden solo cuando se van a ver */
+        obs = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; obs.unobserve(e.target); e.target._carga(); }), { rootMargin: '200px' });
+        fs.forEach(a => {
+          const img = el('img', { alt: a.nombre });
+          const b = el('button', { type: 'button', class: 'rs-gt', title: a.nombre, 'aria-label': 'Usar ' + a.nombre, onclick: async () => {
+            if (ocupado) return; ocupado = true; b.classList.add('sel'); aviso.textContent = 'Copiando la foto en calidad original…';
+            try { const f = await c.galeria.archivo(a); ocupado = false; if (vivo && yo === turno) cerrar(f); }
+            catch (e) { ocupado = false; b.classList.remove('sel'); aviso.textContent = e.message || 'No se pudo copiar la foto'; }
+          } }, img);
+          b._carga = () => c.galeria.miniatura(a, img);
+          grid.append(b); obs.observe(b);
+        });
+      }
+
+      c.galeria.listar().then(g => { if (vivo) lista(g); }).catch(e => { if (!vivo) return; cuerpo.textContent = ''; cuerpo.append(el('p', { class: 'muted' }, e.message || 'No se pudieron cargar las galerías')); });
+    });
   }
 
   /* ---------- exportar a PNG transparente ---------- */
@@ -495,11 +561,19 @@
 .rs-cv{width:100%;height:auto;border-radius:12px;border:1px solid var(--line);background:repeating-conic-gradient(#d9d6cf 0 25%,#f1efe9 0 50%) 0 0/22px 22px}
 .rs-warn{color:var(--red-t);font-size:.9rem;margin:0}
 .rs-ctl{display:grid;align-content:start;gap:2px}.rs-ctl textarea{width:100%}
+.rs-gb{display:grid;gap:12px;padding:18px;align-content:start}.rs-gb p{margin:0}.rs-gb input[type=search]{width:100%}
+.rs-gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(233px,1fr));gap:13px}
+.rs-g{display:grid;gap:3px;justify-items:start;text-align:left;font:inherit;color:inherit;background:var(--soft);border:1px solid var(--line);border-radius:13px;padding:13px;cursor:pointer}
+.rs-g.sug{border-color:var(--oro);box-shadow:0 8px 21px -13px rgba(0,0,0,.5)}.rs-g i{font-size:.76rem;font-style:normal;font-weight:700}
+.rs-gf{display:grid;grid-template-columns:repeat(auto-fill,minmax(144px,1fr));gap:8px}
+.rs-gt{aspect-ratio:1;padding:0;border:3px solid transparent;border-radius:13px;overflow:hidden;background:var(--soft);cursor:pointer}
+.rs-gt img{width:100%;height:100%;object-fit:cover;display:block}.rs-gt.sel{border-color:var(--oro);opacity:.6}
+@media(max-width:520px){.rs-gf{grid-template-columns:repeat(3,1fr)}}
 `));
   }
 
   window.FaroResenas = {
-    encuadre, aplicarFondo, natSize,
+    encuadre, aplicarFondo, natSize, elegirDeGaleria,
     iniciar(el_, c) {
       host = el_; ctx = c; css();
       if (!started || S.falta) { started = true; cargar(); } else { cargar(); }
