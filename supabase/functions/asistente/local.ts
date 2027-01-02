@@ -84,8 +84,8 @@ export async function responderLocal(pregunta: string, d: Dep): Promise<string> 
   }
 
   const coincide = (texto: unknown, k: string[]) => { const p = new Set(norm(texto).split(/[^a-z0-9]+/)); return k.length > 0 && k.every((w) => p.has(w)); };
-  const docLinea = (x: any) => `• ${String(x.tipo ?? "documento").replace(/^./, (c) => c.toUpperCase())} ${x.numero ?? ""}: ${x.cliente ?? ""} · ${fecha(String(x.datos?.fecha || x.creado))}` + (x.total != null ? ` · ${String(x.datos?.moneda ?? "GTQ").toUpperCase() === "USD" ? "US$ " + Number(x.total).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : Q(Number(x.total))}` : "") + (x.estado ? ` · ${x.estado}` : "");
-  const documentos = async () => (await filas(sb.from("doc_documentos").select("tipo,numero,cliente,total,estado,datos,creado").order("creado", { ascending: false }).limit(1000)))
+  const docLinea = (x: any) => `• ${String(x.tipo ?? "documento").replace(/^./, (c) => c.toUpperCase())} ${x.numero ?? ""}: ${x.cliente ?? ""} · ${fecha(String(x.datos?.fecha || x.creado))}` + (x.total != null ? ` · ${String(x.moneda ?? x.datos?.moneda ?? "GTQ").toUpperCase() === "USD" ? "US$ " + Number(x.total).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : Q(Number(x.total))}` : "") + (x.estado ? ` · ${x.estado}` : "");
+  const documentos = async () => (await filas(sb.from("doc_documentos").select("tipo,numero,cliente,total,moneda,estado,datos,creado").order("creado", { ascending: false }).limit(1000)))
     .sort((a, b) => String(b.datos?.fecha || b.creado).localeCompare(String(a.datos?.fecha || a.creado)));
 
   const pideDoc = /comprobante|recibo|factura|documento|contrato|anticipo/.test(t) || (/cotiza/.test(t) && claves(pregunta).length > 0);

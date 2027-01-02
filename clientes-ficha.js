@@ -316,12 +316,12 @@ function formEtapa(c,etapa,nombre,modo,pintar){
   /* vincular existente (a mano) */
   const sel=el('select',{'aria-label':'Documento existente'},el('option',{value:''},'Cargando lo que ya tienes…'));
   const info={};
-  Promise.all([['cotizaciones','id,ref,nombre,categoria,estado,creado','creado.desc'],['doc_documentos','id,tipo,numero,cliente,total,estado,creado','creado.desc'],['doc_contratos','id,numero,cliente,estado,creado','creado.desc']].map(async([t,s,o])=>{
+  Promise.all([['cotizaciones','id,ref,nombre,categoria,estado,creado','creado.desc'],['doc_documentos','id,tipo,numero,cliente,total,moneda,estado,creado','creado.desc'],['doc_contratos','id,numero,cliente,estado,creado','creado.desc']].map(async([t,s,o])=>{
     try{const r=await api('/rest/v1/'+t+'?select='+s+'&order='+o+'&limit=300');return[t,r.ok?await r.json():[]]}catch(e){return[t,[]]}})).then(res=>{
     sel.textContent='';sel.append(el('option',{value:''},'— elige lo que ya hiciste —'));
     const ya=(t,id)=>{const v=FC.vinc.find(x=>x.ref_tabla===t&&x.ref_id===id);if(!v)return'';const o=nCli().find(x=>x.id===v.cliente_id);return' — ya está en la ficha de '+(o?o.nombre:'otro cliente')};
     const G={cotizaciones:['Cotizaciones recibidas por la web',x=>'Cotización '+(x.ref||'')+' · '+(x.nombre||'')+' · '+(x.categoria||'')],
-      doc_documentos:['Documentos de Formularios (cotizaciones, facturas, recibos…)',x=>(x.tipo||'Documento')+' '+(x.numero||'')+' · '+(x.cliente||'')+(x.total!=null?' · Q'+Number(x.total).toFixed(2):'')],
+      doc_documentos:['Documentos de Formularios (cotizaciones, facturas, recibos…)',x=>(x.tipo||'Documento')+' '+(x.numero||'')+' · '+(x.cliente||'')+(x.total!=null?(x.moneda==='USD'?' · US$ ':' · Q ')+Number(x.total).toFixed(2):'')],
       doc_contratos:['Contratos',x=>'Contrato '+(x.numero||'')+' · '+(x.cliente||'')+' · '+(x.estado||'')]};
     let n=0;
     res.forEach(([t,rows])=>{if(!rows.length)return;const og=el('optgroup',{label:G[t][0]});
