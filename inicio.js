@@ -63,7 +63,7 @@ window.FaroInicio=(function(){
     const res=(c.agenda()||[]).filter(r=>r.estado==='pendiente'&&r.fecha>=t);
     const rec=D.rec.map(r=>({r,n:c.recSiguiente(r,t)})).filter(x=>x.n&&dif(x.n.due,t)<=(x.r.aviso_dias||0));
     if(res.length)out.push(['r','Reservas por atender','', 'res',res.length]);
-    if(venc.length)out.push(['r','Galerías ya vencidas y aún visibles',venc.map(p=>p.titulo).join(' · '),'en',venc.length]);
+    if(venc.length)out.push(['r','Galerías vencidas (ocultas al cliente)',venc.map(p=>p.titulo).join(' · '),'en',venc.length]);
     if(pronto.length)out.push(['','Galerías por vencer (15 días)',pronto.map(p=>p.titulo).join(' · '),'en',pronto.length]);
     if(rec.length)out.push(['r','Recordatorios por cumplir',rec.map(x=>x.r.titulo).join(' · '),'rec',rec.length]);
     if(D.porAp.length)out.push(['','Publicaciones por aprobar','','con',D.porAp.length]);

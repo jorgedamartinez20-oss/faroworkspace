@@ -5961,6 +5961,7 @@ function enEditor(pid){
     if(gal){
       top.append(el('span',{class:'tag '+(p.visible?'confirmada':'')},p.visible?'Publicada':'Oculta'));
       top.append(el('span',{class:'tag'},p.config&&p.config.acceso==='publica'?'Pública · enlace':'Privada · con contraseña'));
+      if(p.vence&&p.vence<today())top.append(el('span',{class:'tag'},'Vencida · oculta al cliente'));
       top.append(enBtn('Vista previa','image',()=>{pv.alternar();pintar()},pv.abierta()?'btn-gold':'btn-ghost'));
       if(!p.visible)top.append(enBtn('Publicar galería','send',async()=>{if(!A.some(a=>a.habilitado)){toast('Sube y habilita al menos una foto');return}if(await enPatch('en_proyectos','proy',pid,{visible:true,estado:'entregado'})){renderEn();pintar();enAvisoPrompt(c,EN.proy.find(x=>x.id===pid),'galeria')}},'btn-gold'));
       else top.append(enBtn('Avisar de nuevo','send',()=>enAvisoPrompt(c,p,'galeria')),enBtn('Ocultar','lock',async()=>{if(await enPatch('en_proyectos','proy',pid,{visible:false})){renderEn();pintar()}}));
@@ -5984,7 +5985,7 @@ function enEditor(pid){
     const sec=(t,...k)=>el('div',{class:'card',style:'padding:14px;display:grid;gap:10px;margin-top:6px'},el('h3',{style:'margin:0;font-size:1rem'},t),...k);
     const val=id=>{const e=D.body.querySelector('#'+id);return e?e.value:''};
     const datos=sec('Datos del proyecto',f('ep-t','Nombre','text',p.titulo),f('ep-d','Descripción (opcional)','area',p.descripcion),
-      el('div',{class:'dg2'},gal?f('ep-v','Disponible hasta (opcional)','date',p.vence):f('ep-r','Rondas incluidas (vacío = sin tope)','number',p.rondas_max),
+      el('div',{class:'dg2'},gal?f('ep-v','Disponible hasta (opcional; después se oculta sola al cliente)','date',p.vence):f('ep-r','Rondas incluidas (vacío = sin tope)','number',p.rondas_max),
         gal?el('span'):(()=>{const s=el('select',{id:'ep-e'},...Object.entries(EN_EST).map(([k,[n]])=>el('option',{value:k},n)));s.value=p.estado;return el('label',{class:'dfl'},'Estado (para corregir a mano)',s)})()),
       enBtn('Guardar datos','check',async()=>{
         const b=gal?{titulo:val('ep-t').trim()||p.titulo,descripcion:val('ep-d').trim()||null,vence:val('ep-v')||null}
