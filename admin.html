@@ -773,7 +773,6 @@ summary{transition:color .18s}
       <h4>Personal</h4>
       <button class="tab" role="tab" data-s="mpr" aria-selected="false"><span class="ni" data-i="music"></span><span class="nl">Music Pro</span><span class="n sbadge" hidden>0</span></button>
       <button class="tab" role="tab" data-s="ajd" aria-selected="false"><span class="ni" data-i="chess"></span><span class="nl">Ajedrez</span><span class="n sbadge" hidden>0</span></button>
-      <button class="tab" role="tab" data-s="mun" aria-selected="false"><span class="ni" data-i="star"></span><span class="nl">Muñoz Awards</span><span class="n sbadge" hidden>0</span></button>
       <h4>Sistema</h4>
       <button class="tab" role="tab" data-s="aju" aria-selected="false"><span class="ni" data-i="sliders"></span><span class="nl">Ajustes</span><span class="n sbadge" hidden>0</span></button>
    </nav></aside>
@@ -789,7 +788,6 @@ summary{transition:color .18s}
       <div class="seg subgrp" data-s="arc" hidden><button type="button" class="stab" data-t="mat" aria-pressed="false">Materiales</button><button type="button" class="stab" data-t="doc" aria-pressed="false">Documentos</button><button type="button" class="stab" data-t="sit" aria-pressed="false">Sitio web</button><button type="button" class="stab" data-t="web" aria-pressed="false">Sugerencias web<span class="n" id="nweb" hidden>0</span></button><button type="button" class="stab" data-t="sub" aria-pressed="false">Subir material</button></div>
       <div class="seg subgrp" data-s="prd" hidden><button type="button" class="stab" data-t="prd" aria-pressed="false">Producciones</button></div>
       <div class="seg subgrp" data-s="mpr" hidden><button type="button" class="stab" data-t="mp" aria-pressed="false">Corte y comisión</button></div>
-      <div class="seg subgrp" data-s="mun" hidden><button type="button" class="stab" data-t="mun" aria-pressed="false">Muñoz Awards</button></div>
       <div class="seg subgrp" data-s="ajd" hidden><button type="button" class="stab" data-t="ajd" aria-pressed="false">Ajedrez</button></div>
       <div class="seg subgrp" data-s="gal" hidden><button type="button" class="stab" data-t="en" aria-pressed="false">Entregas<span class="n" id="nen" hidden>0</span></button><button type="button" class="stab" data-t="sel" aria-pressed="false">Selección<span class="n" id="nsel" hidden>0</span></button><button type="button" class="stab" data-t="rsn" aria-pressed="false">Reseñas<span class="n" id="nrsn" hidden>0</span></button><button type="button" class="stab" data-t="cup" aria-pressed="false">Cupones</button></div>
       <div class="seg subgrp" data-s="her" hidden><button type="button" class="stab" data-t="sbt" aria-pressed="false">Subtítulos animados</button><button type="button" class="stab" data-t="clr" aria-pressed="false">Colorimetría</button></div>
@@ -884,7 +882,6 @@ summary{transition:color .18s}
     <div id="t-cup" hidden><div id="cup-body"></div></div>
     <div id="t-sel" hidden><div id="sel-body"></div></div>
     <div id="t-mp" hidden><div id="mp-body"></div></div>
-    <div id="t-mun" hidden><div id="mun-body"></div></div>
     <div id="t-prd" hidden><div id="prd-body"></div></div>
     <div id="t-sbt" hidden><div id="sbt-body"></div></div>
     <div id="t-clr" hidden><div id="clr-body"></div></div>
@@ -931,7 +928,6 @@ summary{transition:color .18s}
 <script src="recursos-docentes.js?v=20261026a"></script>
 <script src="musicpro.js?v=20261117c"></script>
 <script src="ajedrez.js?v=20261230a"></script>
-<script>/* Muñoz Awards (temporal): se pide siempre fresco, sin copia guardada */document.write('<script src="munoz.js?t='+Date.now()+'"><\/script>')</script>
 <script src="clientes-ficha.js?v=20261205d"></script>
 <script src="producciones-doc.js?v=20261101a"></script>
 <script src="producciones.js?v=20261126a"></script>
@@ -1420,8 +1416,8 @@ $('#cgo').addEventListener('click',()=>{const v=$('#cod').value.trim();if(!/^[A-
 $('#mgo').addEventListener('click',()=>{const v=parseInt($('#mar').value,10);if(!(v>=0&&v<=12)){toast('Escribe un número de 0 a 12');return}saveCfg('margen_horas',v,'Margen actualizado')});
 
 /* ---------- pestañas ---------- */
-function showTab(t){if(!permiteTab(t)){toast('No tienes permiso para esta sección');return}if(t==='mun')setTimeout(munTab,0); /* munoz */
-try{localStorage.setItem('faro_tab',t)}catch(e){}seccionActiva(t);['ini','cor','dcs','ast','aac','pro','vag','crm','red','cal','res','cot','aca','cli','mat','doc','sit','sem','acc','pre','con','rec','avs','web','sub','usr','cha','en','rsn','cup','sel','mp','prd','sbt','clr','rd','mun','ajd'].forEach(x=>$('#t-'+x).hidden=x!==t);if(t==='cor'){try{FaroCorreo.iniciar($('#cor-body'),{token:async()=>{if(S&&S.exp-60000<Date.now())await refresh();return S?S.access:null},toast})}catch(e){toast('No se pudo abrir el correo')}}if(t==='dcs'){try{FaroDocumentos.iniciar($('#dcs-body'),{api:(p,o)=>api(p,o),toast,errText})}catch(e){toast('No se pudo abrir Formularios')}}if(t==='web')webCarga();if(t==='mat')matInit();if(t==='doc')docInit();if(t==='ini')renderDash();if(['ast','aac','crm','red'].includes(t))anTab(t);if(t==='pro')proTab();if(t==='vag')vagTab();if(t==='pre')renderPre();if(['con','rec','avs'].includes(t))ctTab(t);if(t==='en')enTab();if(t==='rsn')rsnTab();if(t==='cup')cupTab();if(t==='sel')selTab();if(t==='mp')mpTab();if(t==='prd')prdTab();if(t==='sbt')sbtTab();if(t==='clr')clrTab();if(t==='rd')rdTab();if(t==='ajd')ajdTab();if(t==='usr')usrInit();if(t==='cha')chaInit();if(t==='sub')renderSub();window.scrollTo({top:0})}
+function showTab(t){if(!permiteTab(t)){toast('No tienes permiso para esta sección');return}
+try{localStorage.setItem('faro_tab',t)}catch(e){}seccionActiva(t);['ini','cor','dcs','ast','aac','pro','vag','crm','red','cal','res','cot','aca','cli','mat','doc','sit','sem','acc','pre','con','rec','avs','web','sub','usr','cha','en','rsn','cup','sel','mp','prd','sbt','clr','rd','ajd'].forEach(x=>$('#t-'+x).hidden=x!==t);if(t==='cor'){try{FaroCorreo.iniciar($('#cor-body'),{token:async()=>{if(S&&S.exp-60000<Date.now())await refresh();return S?S.access:null},toast})}catch(e){toast('No se pudo abrir el correo')}}if(t==='dcs'){try{FaroDocumentos.iniciar($('#dcs-body'),{api:(p,o)=>api(p,o),toast,errText})}catch(e){toast('No se pudo abrir Formularios')}}if(t==='web')webCarga();if(t==='mat')matInit();if(t==='doc')docInit();if(t==='ini')renderDash();if(['ast','aac','crm','red'].includes(t))anTab(t);if(t==='pro')proTab();if(t==='vag')vagTab();if(t==='pre')renderPre();if(['con','rec','avs'].includes(t))ctTab(t);if(t==='en')enTab();if(t==='rsn')rsnTab();if(t==='cup')cupTab();if(t==='sel')selTab();if(t==='mp')mpTab();if(t==='prd')prdTab();if(t==='sbt')sbtTab();if(t==='clr')clrTab();if(t==='rd')rdTab();if(t==='ajd')ajdTab();if(t==='usr')usrInit();if(t==='cha')chaInit();if(t==='sub')renderSub();window.scrollTo({top:0})}
 $$('.tab').forEach(b=>b.addEventListener('click',()=>{const x=SEC.find(y=>y.s===b.dataset.s),u=SUBULT[x.s];showTab(u&&permiteTab(u)?u:primerSub(x))}));$$('.stab').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.t)));
 const ESTC=['nueva','contactada','cotizada','ganada','perdida'];
 function renderCot(){
@@ -4713,7 +4709,7 @@ function renderAvs(){
 }
 
 /* ---------- secciones del menú (8) y sus pestañas internas ---------- */
-const SEC=[{s:'ini',tabs:[['ini']]},{s:'cor',tabs:[['cor']]},{s:'alc',tabs:[['pro'],['vag'],['crm'],['red'],['ast'],['aac']]},{s:'age',tabs:[['cal'],['res'],['sem'],['rec']]},{s:'cli',tabs:[['cli'],['cot'],['avs']]},{s:'gal',tabs:[['en'],['sel'],['rsn'],['cup']]},{s:'dcs',tabs:[['dcs']]},{s:'con',tabs:[['con']]},{s:'aca',tabs:[['aca'],['rd']]},{s:'arc',tabs:[['mat'],['doc'],['sit'],['web'],['sub']]},{s:'mpr',tabs:[['mp']]},{s:'prd',tabs:[['prd']]},{s:'her',tabs:[['sbt'],['clr']]},{s:'mun',tabs:[['mun']]},{s:'ajd',tabs:[['ajd']]},{s:'aju',tabs:[['usr'],['cha'],['acc'],['pre']]}];
+const SEC=[{s:'ini',tabs:[['ini']]},{s:'cor',tabs:[['cor']]},{s:'alc',tabs:[['pro'],['vag'],['crm'],['red'],['ast'],['aac']]},{s:'age',tabs:[['cal'],['res'],['sem'],['rec']]},{s:'cli',tabs:[['cli'],['cot'],['avs']]},{s:'gal',tabs:[['en'],['sel'],['rsn'],['cup']]},{s:'dcs',tabs:[['dcs']]},{s:'con',tabs:[['con']]},{s:'aca',tabs:[['aca'],['rd']]},{s:'arc',tabs:[['mat'],['doc'],['sit'],['web'],['sub']]},{s:'mpr',tabs:[['mp']]},{s:'prd',tabs:[['prd']]},{s:'her',tabs:[['sbt'],['clr']]},{s:'ajd',tabs:[['ajd']]},{s:'aju',tabs:[['usr'],['cha'],['acc'],['pre']]}];
 const SEC_DE={};SEC.forEach(x=>x.tabs.forEach(([t])=>{SEC_DE[t]=x.s}));
 const SUBULT={};
 const primerSub=x=>(x.tabs.find(([t])=>permiteTab(t))||x.tabs[0])[0];
@@ -4752,7 +4748,6 @@ const puede=p=>ME.owner||ME.perms.has(p);
 /* avatar y color de cada persona (perfil.js; se guarda en perfiles_ws) */
 try{FaroPerfil.iniciar({modo:'ws',api:(p,o)=>api(p,o),uid:()=>ME.uid||null,base:v=>{TEMA=v;aplicaTema(v);try{v==='auto'?localStorage.removeItem('faro_tema'):localStorage.setItem('faro_tema',v)}catch(e){}}})}catch(e){}
 function permiteTab(t){
-  if(t==='mun')return ME.owner||ME.email==='abby.munoz@farostudios.net'; /* munoz */
   if(ME.owner)return t!=='sub';
   const p=TAB_PERM[t];return p==='*'||!!(p&&ME.perms.has(p));
 }
@@ -5247,7 +5242,6 @@ function rsnTab(){try{FaroResenas.iniciar($('#rsn-body'),rsnCtx())}catch(e){cons
 /* ---------- Cupones (cupones-admin.js · sql/cupones.sql) ---------- */
 /* ---------- Music Pro (musicpro.js · sql/musicpro.sql · solo el director) ---------- */
 function rdTab(){try{FaroRecursosDoc.iniciar($('#rd-body'),{api:(p,o)=>api(p,o),raw:async(p,i)=>{if(S&&S.exp-60000<Date.now())await refresh();i=i||{};return fetch(SB.url+p,{method:i.method||'GET',headers:Object.assign({apikey:SB.key,Authorization:'Bearer '+(S?S.access:SB.key)},i.headers||{}),body:i.body})},toast,errText,sbUrl:SB.url})}catch(e){console.error(e);toast('No se pudo abrir Recursos docentes')}}
-function munTab(){try{FaroMunoz.iniciar($('#mun-body'),{token:async()=>{if(S&&S.exp-60000<Date.now())await refresh();return S?S.access:null},toast})}catch(e){console.error(e);toast('No se pudo abrir Muñoz Awards')}} /* munoz */
 /* ---------- Ajedrez (ajedrez.js · carpeta ajedrez/ · solo el director) ---------- */
 function ajdTab(){try{FaroAjedrez.iniciar($('#ajd-body'),{toast})}catch(e){console.error(e);toast('No se pudo abrir Ajedrez')}}
 function mpTab(){try{FaroMusicPro.iniciar($('#mp-body'),{api:(p,o)=>api(p,o),toast,errText})}catch(e){console.error(e);toast('No se pudo abrir Music Pro')}}
