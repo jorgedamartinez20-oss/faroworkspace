@@ -1,0 +1,5 @@
+-- Aplicado como migración «un_solo_usuario_y_entrega_automatica» (2027-01-02):
+--  cl_cuenta_ligada() + pr_efectiva()/en_mi_perfil(): el usuario de Mi espacio ve las galerías y proyectos de su ficha
+--  trigger en_al_publicar: publicar una galería la marca entregada y pasa la sesión a «Galería lista»
+--  cl_mis_proyectos(): álbumes y recorrido en Mi espacio
+--  cl_cambiar_tipo(): tipo de cliente desde la ficha (cada proyecto guarda config.modo = galeria | produccion)

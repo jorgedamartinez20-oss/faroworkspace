@@ -931,7 +931,7 @@ summary{transition:color .18s}
 <script src="recursos-docentes.js?v=20261026a"></script>
 <script src="musicpro.js?v=20270102a"></script>
 <script src="ajedrez.js?v=20261230a"></script>
-<script src="clientes-ficha.js?v=20270102a"></script>
+<script src="clientes-ficha.js?v=20270102b"></script>
 <script src="producciones-doc.js?v=20261101a"></script>
 <script src="producciones.js?v=20261126a"></script>
 <script src="produccion-cliente.js?v=20261101b"></script>
@@ -5340,8 +5340,8 @@ function renderEn(){
     const l=el('div',{class:'plist',style:'margin-top:8px'});
     ps.forEach(p=>{const na=EN.arch.filter(a=>a.proyecto_id===p.id).length;
       l.append(el('div',{class:'prow',onclick:()=>enEditor(p.id)},el('span',{style:'flex:1;min-width:0'},el('b',{style:'display:block;font-weight:400'},p.titulo),
-        el('small',{class:'muted'},na+' archivo'+(na===1?'':'s')+(c.tipo==='galeria'?'':' · ronda '+p.ronda+(p.rondas_max?' de '+p.rondas_max:''))+(p.visible?'':' · oculto'))),
-        el('span',{class:'tag '+(c.tipo==='galeria'?(p.visible?'confirmada':''):EN_EST[p.estado][1])},c.tipo==='galeria'?(p.visible?'Publicada':'Oculta'):EN_EST[p.estado][0])))});
+        el('small',{class:'muted'},na+' archivo'+(na===1?'':'s')+(enModo(c,p)==='galeria'?'':' · ronda '+p.ronda+(p.rondas_max?' de '+p.rondas_max:''))+(p.visible?'':' · oculto'))),
+        el('span',{class:'tag '+(enModo(c,p)==='galeria'?(p.visible?'confirmada':''):EN_EST[p.estado][1])},enModo(c,p)==='galeria'?(p.visible?'Publicada':'Oculta'):EN_EST[p.estado][0])))});
     if(!ps.length)l.append(el('p',{class:'muted',style:'font-size:.85rem;margin:6px 0'},'Aún no tiene proyectos.'));
     card.append(l,el('div',{style:'margin-top:10px;display:flex;gap:6px;flex-wrap:wrap'},
       enBtn('Nuevo proyecto','plus',()=>enNuevoProyecto(c)),c.tipo!=='galeria'&&ps.length&&window.FaroProdCli?enBtn('Ficha de producción','file',()=>FaroProdCli.abrir(ps[0].id),'btn-gold'):null,enBtn('Ver acceso','key',()=>enVerAcceso(c)),
@@ -5375,6 +5375,7 @@ function enMensajeAcceso(c,usuario,clave){
   return 'Hola '+c.nombre.split(' ')[0]+', este es tu acceso a Entregas de Faro Studios, donde verás '+(c.tipo==='galeria'?'y descargarás tus fotos y videos':'tu material, dejarás tus correcciones y descargarás lo aprobado')+':\n\nEnlace: '+enUrl(c)+'\nCorreo: '+usuario+'\nContraseña: '+clave+'\n\nGuarda estos datos. Faro Studios';
 }
 const enCuentaDe=r=>EN.cuentas.find(c=>c.cliente_id===r.id);
+const enModo=(c,p)=>(p&&p.config&&p.config.modo)||(c&&c.tipo==='galeria'?'galeria':'produccion');
 const enEstadoCli=r=>{const c=enCuentaDe(r);if(!c)return 'Entregas: sin preparar';const n=EN.proy.filter(p=>p.cuenta_id===c.user_id).length;return (c.tipo==='galeria'?'Entregas: ':'Producción: ')+EN_TIPOS[c.tipo][0]+' · '+n+' proyecto'+(n===1?'':'s')};
 const enTipoSugerido=r=>{const t=String((r&&r.tipo)||'')+' '+String((r&&r.proyecto)||'');return /boda|xv|quince|gradua|sesi[oó]n|retrato|familia|evento|bautizo|cumple/i.test(t)?'galeria':'empresa'};
 async function enPreparar(r){
@@ -5505,19 +5506,25 @@ const enUrlPub=p=>'https://www.farostudios.net/entregas?lista='+(p.config&&p.con
 function enNuevoProyecto(c){
   const D=enDrawer('Nuevo proyecto · '+c.nombre);
   const ac=el('select',{id:'enp-ac','aria-label':'Tipo de galería'},el('option',{value:'privada'},'Privada · entra con correo y contraseña'),el('option',{value:'publica'},'Pública · un enlace para todos, sin contraseña'));
+  const md=el('select',{id:'enp-md','aria-label':'Qué vas a crear'},el('option',{value:'produccion'},'Producción · contenido y rondas de cambios'),el('option',{value:'galeria'},'Galería · fotos y videos para descargar'));
+  const esGal=()=>c.tipo==='galeria'||md.value==='galeria';
   const t=el('input',{id:'enp-t',placeholder:c.tipo==='galeria'?'Ej. Boda Ana y Luis':'Ej. Video institucional 2026'});
   const r=el('input',{id:'enp-r',type:'number',min:'1',max:'10',value:c.tipo==='empresa'?'2':'',placeholder:'Sin tope'});
   D.body.append(el('label',{class:'dfl'},'Nombre del proyecto',t),
-    c.tipo==='galeria'?el('label',{class:'dfl'},'Tipo de galería',ac):null,
+    c.tipo==='galeria'?null:el('label',{class:'dfl'},'Qué vas a crear',md),
+    el('label',{class:'dfl',id:'enp-lac'},'Tipo de galería',ac),
     c.tipo==='galeria'?null:el('label',{class:'dfl'},c.tipo==='empresa'?'Rondas de cambios incluidas':'Rondas de cambios (vacío = sin tope)',r),
     enBtn('Crear proyecto','check',async()=>{
       const titulo=t.value.trim();if(!titulo){toast('Escribe el nombre del proyecto');return}
-      const body={cuenta_id:c.user_id,titulo,rondas_max:c.tipo==='galeria'?null:(r.value?Math.max(1,+r.value):null),config:c.tipo==='galeria'?(ac.value==='publica'?{estilo:1,paleta:'marfil',acceso:'publica',token_publico:enTokenPub()}:{estilo:1,paleta:'marfil'}):{}};
-      if(c.tipo==='galeria')body.vence=enVenceMes();
+      const gal=esGal(),body={cuenta_id:c.user_id,titulo,rondas_max:gal?null:(r.value?Math.max(1,+r.value):null),config:gal?(ac.value==='publica'?{estilo:1,paleta:'marfil',acceso:'publica',token_publico:enTokenPub()}:{estilo:1,paleta:'marfil'}):{}};
+      if(c.tipo!=='galeria')body.config.modo=md.value;
+      if(gal)body.vence=enVenceMes();
       const x=await api('/rest/v1/en_proyectos',{method:'POST',body,headers:{Prefer:'return=representation'}});
       if(!x.ok){toast(await errText(x));return}
       const p=(await x.json())[0];EN.proy.unshift(p);renderEn();D.cerrar();enEditor(p.id);
     },'btn-gold'));
+  const ver=()=>{const g=esGal();ac.closest('label').style.display=g?'':'none';if(c.tipo!=='galeria')r.closest('label').style.display=g?'none':''};
+  md.onchange=ver;ver();
   setTimeout(()=>t.focus(),40);
 }
 
@@ -5909,8 +5916,8 @@ async function enSubirArchivos(p,files,estado){
   const ord=new Map(lista.map(f=>[f,sig++]));
   const un=async f=>{
     try{
-      const nm=matNombre(f.name),meta=c.tipo==='galeria'?await enExif(f):{},r=await matSubir(f,dest,c.slug,null,nm);
-      if(c.tipo==='galeria'&&enTipoArch(nm)==='imagen'){try{await enDerivadas(f,r.key)}catch(e){/* sin versión liviana: se usa el original; "Optimizar fotos" la crea después */}}
+      const nm=matNombre(f.name),meta=enModo(c,p)==='galeria'?await enExif(f):{},r=await matSubir(f,dest,c.slug,null,nm);
+      if(enModo(c,p)==='galeria'&&enTipoArch(nm)==='imagen'){try{await enDerivadas(f,r.key)}catch(e){/* sin versión liviana: se usa el original; "Optimizar fotos" la crea después */}}
       const prev=EN.arch.find(a=>a.proyecto_id===p.id&&a.key===r.key);
       const conMeta=Object.keys(meta).length&&EN.metaOk!==false;
       if(prev){await enPatch('en_archivos','arch',prev.id,{version:prev.version+1,estado:'pendiente',tipo:enTipoArch(nm)})}
@@ -5952,7 +5959,7 @@ function enStatsCaja(ids,titulo){
   return box}
 function enEditor(pid){
   const p0=EN.proy.find(x=>x.id===pid);if(!p0)return;
-  const c=enCuenta(p0.cuenta_id),gal=c.tipo==='galeria';
+  const c=enCuenta(p0.cuenta_id),gal=enModo(c,p0)==='galeria';
   const D=enPagina(p0.titulo);
   const pv=gal?enPrevia(pid):null;
   const imgs={};let subiendo='';

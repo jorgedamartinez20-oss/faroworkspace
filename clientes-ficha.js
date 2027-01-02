@@ -253,7 +253,7 @@ function ficha(id){
       prog:[hechas*100/ETAPAS.length,hechas+' de '+ETAPAS.length+' etapas con documento',hechas+' de '+ETAPAS.length+' etapas'],
       acc:[enBtn('Editar datos','edit',()=>abrirDatos(D),'btn-gold'),c.whatsapp?el('a',{class:'btn btn-ghost btn-sm',href:waLink(c.whatsapp),target:'_blank',rel:'noopener'},icoEl('message'),' WhatsApp'):null,
         enBtn('Accesos','key',()=>{D.cerrar();AC.sel.cl='clacc';renderGrp('cl')})]},pintar));
-    D.body.append(seccionDatos('cli','cl_clientes',c,null,pintar,false),seccionSesion(c,pintar),seccionEtapas(c,pintar),seccionEntregas(c,pintar,D),seccionRonda(c),seccionAcceso(c,pintar,D),seccionBuzon(c,false));
+    D.body.append(seccionDatos('cli','cl_clientes',c,null,pintar,false),seccionTipo(c,pintar),seccionSesion(c,pintar),seccionEtapas(c,pintar),seccionEntregas(c,pintar,D),seccionRonda(c),seccionAcceso(c,pintar,D),seccionBuzon(c,false));
   };
   pintar();
 }
@@ -448,6 +448,9 @@ function seccionAcceso(c,pintar,D){
 
 /* «Ver como lo ve el cliente»: abre Mi espacio (web pública) y le entrega los datos de esta ficha, ventana a ventana */
 const WEB='https://farostudios.net';
+function proyectosCli(c){const ct=cuentasDe(c);
+  return (EN.proy||[]).filter(p=>p.visible&&ct.some(x=>x.user_id===p.cuenta_id)).map(p=>{const x=ct.find(z=>z.user_id===p.cuenta_id),s=sesDe(c.id).find(s=>s.proyecto_id===p.id);
+    return{id:p.id,titulo:(p.config&&p.config.titulo)||p.titulo,estado:p.estado,ronda:p.ronda,rondas_max:p.rondas_max,vence:p.vence,vencida:!!(p.vence&&p.vence<hoy()),modo:enModo(x,p),fecha:(s&&s.fecha)||String(p.creado||'').slice(0,10),portada:null}})}
 function vistaCliente(c,me){
   const w=window.open(WEB+'/miespacio?demo=cliente&v=real','_blank');
   if(!w){toast('El navegador bloqueó la ventana: permite ventanas emergentes e intenta otra vez');return}
@@ -455,7 +458,7 @@ function vistaCliente(c,me){
   const datos=Promise.all([lee('cl_documentos?cliente_id=eq.'+c.id+'&order=creado.desc'),lee('cl_mensajes?cliente_id=eq.'+c.id+'&order=creado.asc&limit=200'),lee('cl_sesiones?cliente_id=eq.'+c.id+'&order=creado.asc'),lee('perfiles_ws?select=avatar,tema&user_id=eq.'+me.user_id)]);
   const oir=async e=>{if(e.origin!==WEB||e.source!==w||!e.data||e.data.tipo!=='faro-vista-lista')return;
     const[docs,msgs,ses,perf]=await datos;
-    w.postMessage({tipo:'faro-vista',cliente:c,docs,msgs,ses,perfil:perf[0]||null,cuentas:cuentasDe(c).map(x=>({user_id:x.user_id})),vencido:!!(c.acceso_vence&&c.acceso_vence<hoy())},WEB)};
+    w.postMessage({tipo:'faro-vista',cliente:c,docs,msgs,ses,perfil:perf[0]||null,proys:proyectosCli(c),cuentas:cuentasDe(c).map(x=>({user_id:x.user_id,tipo:x.tipo})),vencido:!!(c.acceso_vence&&c.acceso_vence<hoy())},WEB)};
   if(vistaCliente.oir)removeEventListener('message',vistaCliente.oir);
   vistaCliente.oir=oir;addEventListener('message',oir);
 }
@@ -508,6 +511,17 @@ async function sincronizarDatos(c,cuenta,quieto){
     if(!quieto)toast('Datos traídos de la entrega: '+hechos.join(', '));return hechos
   }catch(e){if(!quieto)toast('No se pudieron traer los datos');return[]}
 }
+
+function seccionTipo(c,pintar){
+  const sec=el('div',{class:'fc-sec'},el('h4',{},'Tipo de cliente'),el('small',{class:'muted'},'Empresa y Agencia trabajan con planificación, producción y rondas de cambios. Sus galerías se conservan.'));
+  const x=cuentasDe(c).find(a=>!a.principal_id);
+  if(!x){sec.append(el('p',{class:'muted'},'Primero crea su acceso en «Galería y entregas».'));return sec}
+  const s=el('select',{'aria-label':'Tipo de cliente'},...[['galeria','Personal · galerías'],['empresa','Empresa · producción y galerías'],['agencia','Agencia · producción y galerías']].map(([v,t])=>el('option',{value:v},t)));
+  s.value=x.tipo;
+  s.onchange=async()=>{s.disabled=true;const r=await api('/rest/v1/rpc/cl_cambiar_tipo',{method:'POST',body:{p_cli:c.id,p_tipo:s.value}});
+    if(!r.ok){toast(await errText(r));s.value=x.tipo;s.disabled=false;return}
+    await enCargar();toast('Tipo de cliente guardado');pintar()};
+  sec.append(s);return sec}
 
 function seccionEntregas(c,pintar,D){
   const sec=el('div',{class:'fc-sec'},el('h4',{},'Galería y entregas'),el('small',{class:'muted'},'Aquí enlazas lo que ya hiciste. No se mueve ni se cambia ninguna galería.'));
