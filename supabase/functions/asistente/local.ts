@@ -3,8 +3,8 @@ const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "
 const norm = (s: unknown) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const Q = (n: number) => "Q " + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const fecha = (f: string) => { const [y, m, d] = f.slice(0, 10).split("-").map(Number); return `${d} de ${MESES[m - 1]} de ${y}`; };
-const VACIAS = new Set("cuando cuanto cuanta cuantos cuantas hasta esta estan habilitada habilitado galeria galerias disponible vence vencen venceran vencida para como donde tengo tiene queda quedan cosa sobre cliente clientes sesion fotos pronto cual cuales entradas descargas visitas cotizacion cotizaciones agenda semana balance music comision espacio activas activa ocultas dame dime quiero saber todas todos hola gracias vencidas vencio proximas proximo proxima abiertas abierta oculta ahora actual lista mias estan tienen sigue siguen hace fecha limite".split(" "));
-const claves = (t: string) => norm(t).split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !VACIAS.has(w));
+const VACIAS = new Set("cuando cuanto cuanta cuantos cuantas hasta esta estan habilitada habilitado galeria galerias disponible vence vencen venceran vencida para como donde tengo tiene queda quedan cosa sobre cliente clientes sesion fotos pronto cual cuales entradas descargas visitas cotizacion cotizaciones agenda semana balance music comision espacio activas activa ocultas dame dime quiero saber todas todos hola gracias vencidas vencio proximas proximo proxima abiertas abierta oculta ahora actual lista mias estan tienen sigue siguen hace fecha limite comprobante comprobantes recibo recibos factura facturas documento documentos contrato contratos anticipo ultimo ultima ultimos ultimas hecho hecha hice hizo emitido emitida nombre datos busca buscar sabes puedes favor porfa fue fueron que del los las una uno con por hay mis sus son ver dar les".split(" "));
+const claves = (t: string) => norm(t).split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !VACIAS.has(w) && !MESES.includes(w));
 
 export function mesDe(t: string, hoy: string) {
   const [y, m] = hoy.split("-").map(Number);
@@ -83,6 +83,20 @@ export async function responderLocal(pregunta: string, d: Dep): Promise<string> 
     if (x) return "Eso está en: " + x[1] + ".";
   }
 
+  const coincide = (texto: unknown, k: string[]) => { const p = new Set(norm(texto).split(/[^a-z0-9]+/)); return k.length > 0 && k.every((w) => p.has(w)); };
+  const docLinea = (x: any) => `• ${String(x.tipo ?? "documento").replace(/^./, (c) => c.toUpperCase())} ${x.numero ?? ""}: ${x.cliente ?? ""} · ${fecha(String(x.datos?.fecha || x.creado))}` + (x.total != null ? ` · ${Q(Number(x.total))}` : "") + (x.estado ? ` · ${x.estado}` : "");
+  const documentos = async () => (await filas(sb.from("doc_documentos").select("tipo,numero,cliente,total,estado,datos,creado").order("creado", { ascending: false }).limit(1000)))
+    .sort((a, b) => String(b.datos?.fecha || b.creado).localeCompare(String(a.datos?.fecha || a.creado)));
+
+  const pideDoc = /comprobante|recibo|factura|documento|contrato|anticipo/.test(t) || (/cotiza/.test(t) && claves(pregunta).length > 0);
+  if (pideDoc && !/music ?pro/.test(t)) {
+    const k = claves(pregunta), tipo = ["recibo", "factura", "cotizacion", "anticipo"].find((x) => t.includes(x.slice(0, 6)));
+    let l = (await documentos()).filter((x) => !tipo || norm(x.tipo).includes(tipo.slice(0, 6)));
+    if (k.length) l = l.filter((x) => coincide(x.cliente, k));
+    if (l.length) return (/ultim/.test(t) ? "El más reciente:\n" + docLinea(l[0]) + (l.length > 1 ? `\n\nHay ${l.length} en total.` : "") : `Documentos${k.length ? "" : " más recientes"}:\n` + l.slice(0, 8).map(docLinea).join("\n"));
+    return `No encontré ${tipo ? "ningún documento de ese tipo" : "ningún documento"}${k.length ? ` a nombre de "${k.join(" ")}"` : ""} en Formularios.`;
+  }
+
   const com = /comision/.test(t), caja = /balance|\bcaja\b|saldo/.test(t), ven = /venta|vendi|vendido/.test(t);
   if (com || caja || ven || /music ?pro/.test(t)) out.push(await dinero(t, d, com, caja, ven));
 
@@ -126,10 +140,20 @@ export async function responderLocal(pregunta: string, d: Dep): Promise<string> 
     }
   }
 
+  /* cualquier otro nombre: se busca en todo lo guardado */
   if (!out.length && k.length) {
-    const cl = (await filas(sb.from("cl_clientes").select("nombre,proyecto,tipo,fecha,whatsapp").limit(500))).filter((c) => k.some((w) => norm(c.nombre).includes(w)));
-    if (cl.length) out.push("Clientes:\n" + cl.slice(0, 8).map((c) => `• ${c.nombre}` + (c.proyecto ? ` · ${c.proyecto}` : "") + (c.fecha ? ` · ${fecha(c.fecha)}` : "") + (c.whatsapp ? ` · WhatsApp ${c.whatsapp}` : "")).join("\n"));
+    const en = async (titulo: string, q: any, nombre: (x: any) => unknown, linea: (x: any) => string) => {
+      const l = (await filas(q)).filter((x) => coincide(nombre(x), k));
+      if (l.length) out.push(`${titulo}:\n` + l.slice(0, 5).map(linea).join("\n") + (l.length > 5 ? `\n(y ${l.length - 5} más)` : ""));
+    };
+    const docs = (await documentos()).filter((x) => coincide(x.cliente, k));
+    if (docs.length) out.push("Documentos:\n" + docs.slice(0, 5).map(docLinea).join("\n"));
+    await en("Clientes", sb.from("cl_clientes").select("nombre,proyecto,fecha,whatsapp").limit(1000), (x) => x.nombre, (x) => `• ${x.nombre}` + (x.proyecto ? ` · ${x.proyecto}` : "") + (x.fecha ? ` · ${fecha(x.fecha)}` : "") + (x.whatsapp ? ` · WhatsApp ${x.whatsapp}` : ""));
+    await en("Cotizaciones recibidas", sb.from("cotizaciones").select("nombre,organizacion,categoria,estado,creado").order("creado", { ascending: false }).limit(1000), (x) => `${x.nombre} ${x.organizacion ?? ""}`, (x) => `• ${x.nombre} · ${x.categoria ?? ""} · ${x.estado ?? ""} (${fecha(x.creado)})`);
+    await en("Reservas", sb.from("agenda").select("nombre,categoria,estado,fecha").order("fecha", { ascending: false }).limit(1000), (x) => x.nombre, (x) => `• ${fecha(x.fecha)}: ${x.nombre} · ${x.categoria ?? ""} · ${x.estado ?? ""}`);
+    await en("CRM", sb.from("prospectos").select("empresa,estado,proximo_seguimiento").limit(1000), (x) => x.empresa, (x) => `• ${x.empresa} · ${x.estado ?? ""}` + (x.proximo_seguimiento ? ` · seguimiento ${fecha(x.proximo_seguimiento)}` : ""));
+    await en("Ventas en Music Pro", sb.from("mp_facturas").select("nombre,recibo,fecha,efectivo,tarjeta,deposito").order("fecha", { ascending: false }).limit(1000), (x) => x.nombre, (x) => `• ${fecha(x.fecha)}: ${x.nombre} · recibo ${x.recibo ?? ""} · ${Q(Number(x.efectivo || 0) + Number(x.tarjeta || 0) + Number(x.deposito || 0))}`);
   }
 
-  return out.join("\n\n") || "No encontré eso. Prueba con:\n• ¿Cuánto espacio me queda?\n• ¿Cuál es el balance de Music Pro?\n• ¿Cuánta comisión me toca (o me tocó en diciembre)?\n• ¿Hasta cuándo está la galería de [nombre]?\n• ¿Qué tengo en la agenda?\n• ¿Dónde están los cupones?";
+  return out.join("\n\n") || "No encontré eso. Prueba con:\n• ¿Cuánto espacio me queda?\n• ¿Cuál es el balance de Music Pro?\n• ¿Cuánta comisión me toca (o me tocó en diciembre)?\n• ¿Hasta cuándo está la galería de [nombre]?\n• ¿Qué tengo en la agenda?\n• ¿Cuándo fue el último recibo a [nombre]?\n• [un nombre], para ver todo lo guardado de él\n• ¿Dónde están los cupones?";
 }
