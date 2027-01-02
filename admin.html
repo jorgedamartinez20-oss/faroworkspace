@@ -97,6 +97,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .cd.hm .f{font-size:.7rem;letter-spacing:0;font-weight:400;line-height:1.1;color:var(--muted);text-align:center}
 .cd.hm .hst{display:flex;gap:1px;width:86%;height:4px;flex:none}.cd.hm .hst i{flex:1;border-radius:1px;background:var(--verde);display:block}.cd.hm .hst i.u{background:var(--rojo);opacity:.85}
 .cd.hm.res{background:color-mix(in srgb,var(--rojo) 40%,transparent);border-color:var(--rojo)}.cd.hm.res .f{color:var(--text);font-weight:700;font-size:.64rem}.cd.hm.res .hst{display:none}
+/* «Reservado» se achica según el ancho real de cada casilla del calendario */
+.cd.hm{container-type:inline-size}@container (max-width:62px){.cd.hm.res .f{font-size:.5rem;letter-spacing:-.02em}}
 .cd.hm.past{opacity:.5}
 .cd.hm.sel{background:color-mix(in srgb,var(--hc) 24%,transparent);color:inherit;outline:2px solid var(--oro);outline-offset:2px}
 .cd.hm.res.sel{background:color-mix(in srgb,var(--rojo) 40%,transparent)}
@@ -922,12 +924,12 @@ summary{transition:color .18s}
 <script src="convenio-doc.js?v=20261207a"></script>
 <script src="convenios.js?v=20261207a"></script>
 <script src="contratos.js?v=20261026a"></script>
-<script src="documentos.js?v=20261128d"></script>
+<script src="documentos.js?v=20270102a"></script>
 <script src="resenas-admin.js?v=20261231a"></script>
 <script src="cupones-admin.js"></script>
 <script src="seleccion-admin.js?v=20261205e"></script>
 <script src="recursos-docentes.js?v=20261026a"></script>
-<script src="musicpro.js?v=20261117c"></script>
+<script src="musicpro.js?v=20270102a"></script>
 <script src="ajedrez.js?v=20261230a"></script>
 <script src="clientes-ficha.js?v=20270101b"></script>
 <script src="producciones-doc.js?v=20261101a"></script>
@@ -4390,7 +4392,7 @@ function vGra(b){
     const l=el('div',{class:'plist'});ps.forEach(p=>l.append(el('label',{class:'prow'},chkEl(p.c_grabado,v=>ctCheck(p,'grabado',v)),el('span',{style:'flex:1;min-width:0'},el('b',{style:'display:block;font-weight:400'},p.titulo),el('small',{class:'muted'},(FORMATOS[p.formato]||[''])[0]+' · sale '+lbDia(p.fecha))))));
     c.append(l);if(s.prepara)c.append(el('p',{class:'prep'},el('b',{style:'font-weight:700'},'Prepara: '),s.prepara));
     c.append(el('label',{class:'wchk',style:'margin-top:8px'},chkEl(s.hecha,async v=>{if(await ctPatch('contenido_sesiones','ses',s.codigo,{hecha:v,hecha_en:v?new Date().toISOString():null},'codigo'))renderCon()}),'Sesión completada'));g.append(c)});
-  if(!CT.ses.length)g.append(el('p',{class:'muted'},'Aún no hay sesiones.'));b.append(g);
+  if(!CT.ses.length)g.append(el('p',{class:'muted',style:'grid-column:1/-1'},'Aún no hay sesiones.'));b.append(g);
 }
 function vMat(b){
   const c=el('div',{class:'card'},el('h3',{style:'font:400 1.05rem var(--display)'},'Material que necesito de ti'),el('p',{class:'sub'},'Con fecha límite. Márcalo cuando lo entregues.')),l=el('div',{class:'plist'}),t=today();

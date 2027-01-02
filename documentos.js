@@ -284,9 +284,19 @@ td.n{width:14mm}td.q{width:26mm}td.t{width:34mm;white-space:nowrap}
 .fd-lock{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:var(--soft);margin-bottom:14px;color:var(--muted);font-size:.92rem}
 .fd-pr{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,2fr) 120px 70px auto;gap:10px;align-items:center;padding:10px 4px;border-top:1px solid var(--line)}
 .fd-ct{font:700 .8rem var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--oro-t);margin:22px 0 4px}
-@media (max-width:1100px){.fd-ed{grid-template-columns:1fr}.fd-pv{position:static}}
-@media (max-width:760px){.fd-row{grid-template-columns:44px 1fr;}.fd-row>:nth-child(n+3){grid-column:2}.fd-acts{justify-content:flex-start}
-.fd-it{grid-template-columns:1fr 1fr}.fd-it .tot{text-align:left}.fd-g2,.fd-g3{grid-template-columns:1fr}.fd-pr{grid-template-columns:1fr}}`;
+@media (max-width:1100px){.fd-ed{grid-template-columns:minmax(0,1fr)}.fd-pv{position:static;min-width:0}}
+.fd-row>*{min-width:0}.fd-lista{container-type:inline-size}
+/* según el ancho real de la lista (media pantalla, barra lateral abierta…): en angosto, cada documento se acomoda en tres renglones */
+@container (max-width:1099px){
+.fd-row{grid-template-columns:44px minmax(0,1fr) auto;row-gap:6px}
+.fd-row>:nth-child(1){grid-column:1;grid-row:1/span 2;align-self:start}
+.fd-row>:nth-child(2){grid-column:2;grid-row:1}
+.fd-row>:nth-child(4){grid-column:3;grid-row:1;justify-self:end;white-space:nowrap}
+.fd-row>:nth-child(3){grid-column:2;grid-row:2}
+.fd-row>:nth-child(5){grid-column:3;grid-row:2;justify-self:end}
+.fd-row>:nth-child(6){grid-column:2/-1;grid-row:3;justify-content:flex-start}}
+@media (max-width:760px){.fd-acts{justify-content:flex-start}
+.fd-it{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fd-it>*,.fd-ed>*,.fd-sec{min-width:0}.fd-it input,.fd-it select,.fd-it textarea{width:100%;min-width:0;box-sizing:border-box}.fd-it .tot{text-align:left}.fd-g2,.fd-g3{grid-template-columns:1fr}.fd-pr{grid-template-columns:1fr}}`;
     document.head.append(s);
   }
 
@@ -380,7 +390,7 @@ td.n{width:14mm}td.q{width:26mm}td.t{width:34mm;white-space:nowrap}
     q.addEventListener('input', () => { S.q = q.value; clearTimeout(q._t); q._t = setTimeout(() => { pintar(); const n = root.querySelector('input[type=search]'); if (n) { n.focus(); n.setSelectionRange(99, 99); } }, 250); });
     top.append(chips, h('div', { class: 'fd-acts' }, btn('file', 'Contratos', () => { S.vista = 'contratos'; S.ctDoc = null; pintar(); }), btn('tag', 'Catálogo de precios', () => { S.vista = 'precios'; pintar(); }), q));
     w.append(top);
-    const card = h('div', { class: 'card' });
+    const card = h('div', { class: 'card fd-lista' });
     const ql = S.q.trim().toLowerCase();
     const lista = S.docs.filter(x => (S.filtro === 'todos' || x.tipo === S.filtro) && (!ql || (x.cliente + ' ' + x.numero).toLowerCase().includes(ql)));
     if (!lista.length) card.append(h('p', { class: 'muted' }, S.docs.length ? 'Nada coincide con tu búsqueda.' : 'Todavía no hay documentos. Crea el primero arriba.'));
