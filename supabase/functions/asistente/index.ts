@@ -1,8 +1,9 @@
 // Faro Workspace · "Pregúntale a Faro". Solo LEE: todas las consultas son SELECT con la sesión del director (RLS).
-// Lo único que escribe es su propio historial (as_mensajes). Necesita el secreto ANTHROPIC_API_KEY.
+// Lo único que escribe es su propio historial (as_mensajes). Sin el secreto ANTHROPIC_API_KEY responde gratis con local.ts; con él usa IA.
 // verify_jwt apagado: la función valida ella misma la sesión con es_admin() (correo del director + segundo factor).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { responderLocal } from "./local.ts";
 
 const ORIGENES = ["https://workspace.farostudios.net", "https://jorgedamartinez20-oss.github.io"];
 const ARCHIVOS = "https://faro-archivos.jorgedamartinez20.workers.dev";
@@ -130,10 +131,16 @@ Deno.serve(async (req) => {
   const dueno = await sb.rpc("es_admin");
   if (dueno.error || dueno.data !== true) return json(req, { error: "Solo el director puede usar el asistente." }, 403);
   const llave = Deno.env.get("ANTHROPIC_API_KEY");
-  if (!llave) return json(req, { falta_llave: true, error: "Falta la llave: agrega ANTHROPIC_API_KEY en Supabase › Edge Functions › Secrets." });
   const body = await req.json().catch(() => ({}));
   const pregunta = String(body.pregunta ?? "").trim().slice(0, 1500);
   if (!pregunta) return json(req, { error: "Escribe una pregunta." }, 400);
+  if (!llave) {
+    let respuesta = "";
+    try { respuesta = await responderLocal(pregunta, { sb, hoy: hoyGT(), musicpro, espacio: () => espacio(auth) }); }
+    catch (_e) { return json(req, { error: "No pude leer los datos. Intenta otra vez." }); }
+    await sb.from("as_mensajes").insert([{ rol: "yo", texto: pregunta }, { rol: "faro", texto: respuesta }]);
+    return json(req, { respuesta });
+  }
 
   const prev = await sb.from("as_mensajes").select("rol,texto").order("id", { ascending: false }).limit(10);
   const messages: any[] = (prev.data ?? []).reverse().map((m: any) => ({ role: m.rol === "yo" ? "user" : "assistant", content: m.texto }));
