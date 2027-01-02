@@ -407,11 +407,11 @@ function seccionSesion(c,pintar){
 const MI_URL='farostudios.net/miespacio';
 const AVISO_TXT='Este perfil es temporal y de uso exclusivo para el proceso de entregas y el resguardo de tu galería. Dura mientras estemos en el proceso de sesión y entrega, y al terminar se elimina.';
 function seccionAcceso(c,pintar,D){
-  const sec=el('div',{class:'fc-sec'},el('h4',{},'Perfil de Mi espacio'),el('small',{class:'muted'},'Temporal: dura mientras estemos en la sesión y la entrega. Usa el mismo usuario y contraseña que Entregas.'));
+  const sec=el('div',{class:'fc-sec'},el('h4',{},'Perfil de Mi espacio'),el('small',{class:'muted'},'Usa el mismo usuario y contraseña que Entregas. Solo es temporal si le pones fecha de vencimiento.'));
   const me=(AC.list.acc||[]).find(a=>a.cliente_id===c.id&&a.rol==='cliente'),ent=cuentasDe(c)[0];
   const box=el('div',{class:'fc-et '+(me?'ok':'pend')});
   box.append(el('div',{class:'fc-eth'},icoEl('key'),el('b',{},me?'Perfil activo':'Sin perfil todavía'),el('span',{class:'fc-dot'+(me?' ok':'')},me?('Usuario '+me.usuario+(me.activo?'':' (desactivado)')):'Falta crearlo'),
-    el('small',{},c.aviso_aceptado_en?'Aceptó el aviso el '+fcorta(gtDate(c.aviso_aceptado_en)):'Aún no acepta el aviso de perfil temporal')));
+    el('small',{},!c.acceso_vence?'Sin vencimiento: al entrar ve una bienvenida, sin advertencia':c.aviso_aceptado_en?'Aceptó el aviso el '+fcorta(gtDate(c.aviso_aceptado_en)):'Aún no acepta el aviso de perfil temporal')));
   const acts=el('div',{class:'fc-acts'});
   if(!me){
     if(ent)acts.append(el('button',{class:'btn btn-gold btn-sm',type:'button',onclick:async ev=>{
@@ -425,14 +425,15 @@ function seccionAcceso(c,pintar,D){
   }else{
     acts.append(el('button',{class:'btn btn-ghost btn-sm',type:'button',onclick:()=>{
       const clave=ent&&vaultGet()[ent.user_id]?vaultGet()[ent.user_id].clave:'(tu contraseña de Entregas)';
-      copyTxt('Hola '+c.nombre.split(' ')[0]+', este es tu perfil de Mi espacio de Faro Studios, donde verás el estado de tu sesión, tu agenda, tus documentos y tu galería:\n\nEnlace: https://'+MI_URL+'\nCorreo: '+me.usuario+'\nContraseña: '+clave+'\n\n'+AVISO_TXT)}},icoEl('clipboard'),' Copiar mensaje con acceso'),
-      el('button',{class:'btn btn-ghost btn-sm',type:'button',onclick:()=>window.open('miespacio.html?demo=cliente&id='+c.id,'_blank','noopener')},icoEl('eye'),' Ver como lo ve el cliente'),
+      copyTxt('Hola '+c.nombre.split(' ')[0]+', este es tu perfil de Mi espacio de Faro Studios, donde verás el estado de tu sesión, tu agenda, tus documentos y tu galería:\n\nEnlace: https://'+MI_URL+'\nCorreo: '+me.usuario+'\nContraseña: '+clave+(c.acceso_vence?'\n\n'+AVISO_TXT:''))}},icoEl('clipboard'),' Copiar mensaje con acceso'),
+      el('button',{class:'btn btn-ghost btn-sm',type:'button',onclick:()=>vistaCliente(c,me)},icoEl('eye'),' Ver como lo ve el cliente'),
       el('button',{class:'btn btn-red btn-sm',type:'button',onclick:async()=>{
         if(!confirm('¿Eliminar el perfil de Mi espacio de '+c.nombre+'?\n\nSe borra solo este acceso. Sus galerías, entregas, documentos y su login de Entregas NO se tocan.'))return;
         const r=await api('/rest/v1/ac_cuentas?user_id=eq.'+me.user_id,{method:'DELETE',headers:{Prefer:'return=minimal'}});if(!r.ok){toast(await errText(r));return}
         toast('Perfil eliminado (la galería sigue intacta)');await loadAc();pintar()}},'Eliminar perfil'));
   }
   box.append(acts);
+  if(me)box.append(aparienciaCliente(me));
   /* vencimiento */
   const v=c.acceso_vence,dv=v?Math.round((+new Date(v+'T00:00:00Z')-+new Date(hoy()+'T00:00:00Z'))/864e5):null;
   const fv=el('input',{type:'date',value:v||''});
@@ -444,6 +445,44 @@ function seccionAcceso(c,pintar,D){
       ...[30,60,90].map(k=>el('button',{class:'btn btn-ghost btn-sm',type:'button',onclick:()=>guarda(sumd(hoy(),k))},'+'+k+' días')),
       v?el('button',{class:'btn btn-ghost btn-sm',type:'button',onclick:()=>guarda(null)},'Sin vencimiento'):null)));
   sec.append(box);return sec}
+
+/* «Ver como lo ve el cliente»: abre Mi espacio (web pública) y le entrega los datos de esta ficha, ventana a ventana */
+const WEB='https://farostudios.net';
+function vistaCliente(c,me){
+  const w=window.open(WEB+'/miespacio?demo=cliente&v=real','_blank');
+  if(!w){toast('El navegador bloqueó la ventana: permite ventanas emergentes e intenta otra vez');return}
+  const lee=async p=>{try{const r=await api('/rest/v1/'+p);return r.ok?await r.json():[]}catch(e){return[]}};
+  const datos=Promise.all([lee('cl_documentos?cliente_id=eq.'+c.id+'&order=creado.desc'),lee('cl_mensajes?cliente_id=eq.'+c.id+'&order=creado.asc&limit=200'),lee('cl_sesiones?cliente_id=eq.'+c.id+'&order=creado.asc'),lee('perfiles_ws?select=avatar,tema&user_id=eq.'+me.user_id)]);
+  const oir=async e=>{if(e.origin!==WEB||e.source!==w||!e.data||e.data.tipo!=='faro-vista-lista')return;
+    const[docs,msgs,ses,perf]=await datos;
+    w.postMessage({tipo:'faro-vista',cliente:c,docs,msgs,ses,perfil:perf[0]||null,cuentas:cuentasDe(c).map(x=>({user_id:x.user_id})),vencido:!!(c.acceso_vence&&c.acceso_vence<hoy())},WEB)};
+  if(vistaCliente.oir)removeEventListener('message',vistaCliente.oir);
+  vistaCliente.oir=oir;addEventListener('message',oir);
+}
+
+/* avatar y color que verá el cliente (los mismos que puede elegir él) */
+function aparienciaCliente(me){
+  const caja=el('div',{class:'fc-mini'},el('b',{},'Avatar y color de su perfil'),el('small',{class:'muted'},'Cargando…'));
+  (async()=>{
+    let st={avatar:null,tema:null};
+    try{const r=await api('/rest/v1/perfiles_ws?select=avatar,tema&user_id=eq.'+me.user_id);if(!r.ok)throw 0;const j=await r.json();if(j[0])st={avatar:j[0].avatar,tema:j[0].tema}}
+    catch(e){caja.lastChild.textContent='No se pudo leer su perfil.';return}
+    const cat=FaroPerfil.catalogo;
+    const pinta=()=>{
+      caja.textContent='';
+      caja.append(el('b',{},'Avatar y color de su perfil'),el('small',{class:'muted'},'Lo que elijas lo verá al entrar. El cliente también puede cambiarlo.'));
+      const fila=el('div',{class:'fc-acts',style:'margin:0;gap:6px'});
+      [-1,...cat.avatares.map((a,i)=>i)].forEach(i=>{const b=el('button',{type:'button','aria-label':i<0?'Sin avatar':'Avatar '+(i+1),'aria-pressed':String(st.avatar===i),style:'padding:3px;border-radius:50%;background:none;cursor:pointer;line-height:0;border:2px solid '+(st.avatar===i?'var(--oro)':'transparent'),onclick:()=>pon({avatar:i})});b.innerHTML=FaroPerfil.avatarHtml(i,38);fila.append(b)});
+      const colores=el('div',{class:'fc-acts',style:'margin:0;gap:6px'});
+      [[null,'Original',''],...cat.portal].forEach(([k,n,col])=>colores.append(el('button',{class:'btn btn-ghost btn-sm',type:'button','aria-pressed':String((st.tema||null)===k),style:(st.tema||null)===k?'border-color:var(--oro);border-width:2px':'',onclick:()=>pon({tema:k})},
+        el('i',{style:'display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:6px;vertical-align:-2px;border:1px solid var(--line);background:'+(col||'transparent')}),n)));
+      caja.append(fila,colores)};
+    const pon=async cambio=>{const nuevo={...st,...cambio};
+      try{const r=await api('/rest/v1/perfiles_ws?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:{user_id:me.user_id,avatar:nuevo.avatar,tema:nuevo.tema,actualizado:new Date().toISOString()}});
+        if(!r.ok){toast(await errText(r));return}st=nuevo;pinta();toast('Guardado')}catch(e){toast('No se pudo guardar')}};
+    pinta();
+  })();
+  return caja}
 
 /* ---------- galería y entregas ---------- */
 
