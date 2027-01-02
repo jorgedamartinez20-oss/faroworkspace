@@ -5484,7 +5484,7 @@ async function enGaleriaSeleccion(cli,items){
     est.textContent='Creando galería…';
     try{
       const titulo=t.value.trim()||('Fotos elegidas · '+cli.nombre);
-      const x=await api('/rest/v1/en_proyectos',{method:'POST',body:{cuenta_id:c.user_id,titulo,rondas_max:null,config:{estilo:1,paleta:'marfil'}},headers:{Prefer:'return=representation'}});
+      const x=await api('/rest/v1/en_proyectos',{method:'POST',body:{cuenta_id:c.user_id,titulo,rondas_max:null,vence:enVenceMes(),config:{estilo:1,paleta:'marfil'}},headers:{Prefer:'return=representation'}});
       if(!x.ok)throw new Error(await errText(x));
       const p=(await x.json())[0];EN.proy.unshift(p);
       await enSubirArchivos(p,ok,(h,tt,fa)=>{est.textContent='Subiendo originales: '+h+' de '+tt+(fa?' · '+fa+' con error':'')});
@@ -5495,6 +5495,8 @@ async function enGaleriaSeleccion(cli,items){
     el('label',{class:'dfl'},'Nombre de la galería',t),inp,enBtn('Elegir originales y crear galería','image',()=>inp.click(),'btn-gold'),est);
 }
 
+/* galerías nuevas: disponibles un mes (la fecha se puede cambiar o dejar vacía en el editor) */
+const enVenceMes=()=>{const d=new Date(today()+'T12:00:00Z'),dia=d.getUTCDate();d.setUTCMonth(d.getUTCMonth()+1);if(d.getUTCDate()!==dia)d.setUTCDate(0);return d.toISOString().slice(0,10)};
 const enTokenPub=()=>{const b=new Uint8Array(16);crypto.getRandomValues(b);return [...b].map(x=>x.toString(16).padStart(2,'0')).join('')};
 const enUrlPub=p=>'https://www.farostudios.net/entregas?lista='+(p.config&&p.config.token_publico||'');
 function enNuevoProyecto(c){
@@ -5508,6 +5510,7 @@ function enNuevoProyecto(c){
     enBtn('Crear proyecto','check',async()=>{
       const titulo=t.value.trim();if(!titulo){toast('Escribe el nombre del proyecto');return}
       const body={cuenta_id:c.user_id,titulo,rondas_max:c.tipo==='galeria'?null:(r.value?Math.max(1,+r.value):null),config:c.tipo==='galeria'?(ac.value==='publica'?{estilo:1,paleta:'marfil',acceso:'publica',token_publico:enTokenPub()}:{estilo:1,paleta:'marfil'}):{}};
+      if(c.tipo==='galeria')body.vence=enVenceMes();
       const x=await api('/rest/v1/en_proyectos',{method:'POST',body,headers:{Prefer:'return=representation'}});
       if(!x.ok){toast(await errText(x));return}
       const p=(await x.json())[0];EN.proy.unshift(p);renderEn();D.cerrar();enEditor(p.id);
