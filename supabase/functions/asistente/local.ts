@@ -3,7 +3,7 @@ const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "
 const norm = (s: unknown) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const Q = (n: number) => "Q " + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const fecha = (f: string) => { const [y, m, d] = f.slice(0, 10).split("-").map(Number); return `${d} de ${MESES[m - 1]} de ${y}`; };
-const VACIAS = new Set("cuando cuanto cuanta cuantos cuantas hasta esta estan habilitada habilitado galeria galerias disponible vence vencen venceran vencida para como donde tengo tiene queda quedan cosa sobre cliente clientes sesion fotos pronto cual cuales entradas descargas visitas cotizacion cotizaciones agenda semana balance music comision espacio activas activa ocultas dame dime quiero saber todas todos hola gracias".split(" "));
+const VACIAS = new Set("cuando cuanto cuanta cuantos cuantas hasta esta estan habilitada habilitado galeria galerias disponible vence vencen venceran vencida para como donde tengo tiene queda quedan cosa sobre cliente clientes sesion fotos pronto cual cuales entradas descargas visitas cotizacion cotizaciones agenda semana balance music comision espacio activas activa ocultas dame dime quiero saber todas todos hola gracias vencidas vencio proximas proximo proxima abiertas abierta oculta ahora actual lista mias estan tienen sigue siguen hace fecha limite".split(" "));
 const claves = (t: string) => norm(t).split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !VACIAS.has(w));
 
 export function mesDe(t: string, hoy: string) {
@@ -29,21 +29,62 @@ const DONDE: [RegExp, string][] = [
 type Dep = { sb: any; hoy: string; musicpro: (sb: any, mes?: string) => Promise<any>; espacio: () => Promise<any> };
 const filas = async (q: any) => { const r = await q; if (r.error) throw new Error(r.error.message); return (r.data ?? []) as any[]; };
 
+const nombreMes = (mes: string) => MESES[Number(mes.slice(5)) - 1] + " " + mes.slice(0, 4);
+const ayerDe = (f: string) => { const x = new Date(f + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() - 1); return x.toISOString().slice(0, 10); };
+
+// Music Pro: responde justo el periodo que se pidió; si no sabe calcularlo, lo dice (no cambia el periodo por otro).
+async function dinero(t: string, d: Dep, com: boolean, caja: boolean, ven: boolean): Promise<string> {
+  const { sb, hoy } = d;
+  if (/finde|\bsabado\b|\bdomingo\b|semana|quincena|trimestre|semestre|ultimos|promedio|\bentre\b|\bdesde\b/.test(t) && !/\b\d{1,2} (de )?(ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)/.test(t)) return "No sé sumar ese periodo. Puedo darte un día (hoy, ayer o \"26 de diciembre\"), un mes o un año.";
+  const nombrados = MESES.filter((m) => new RegExp(`\\b${m}\\b`).test(t));
+  if (nombrados.length > 1) return "Pregúntame un mes a la vez.";
+
+  const dm = t.match(new RegExp(`\\b(\\d{1,2}) (?:de )?(${MESES.join("|")})\\b`));
+  let dia = /\bhoy\b/.test(t) && !/hasta hoy/.test(t) ? hoy : /\bayer\b/.test(t) ? ayerDe(hoy) : "";
+  if (dm) dia = `${mesDe(t, hoy).slice(0, 7)}-${dm[1].padStart(2, "0")}`;
+  if (dia) {
+    if (com) return "La comisión la calculo por mes o por año, no por un solo día.";
+    const x = (await d.musicpro(sb, dia.slice(0, 7))).dias.find((y: any) => y.fecha === dia);
+    if (!x) return `No hay nada registrado en Music Pro el ${fecha(dia)}.`;
+    return (caja ? `Balance en caja del ${fecha(dia)}: ${Q(x.total_en_caja)}` : `Ventas del ${fecha(dia)}: ${Q(x.ventas)}`);
+  }
+
+  const anio = t.match(/\b(20\d\d)\b/)?.[1] ?? (/\bano pasado\b/.test(t) ? String(Number(hoy.slice(0, 4)) - 1) : /\b(del|este|el) ano\b|\banual\b/.test(t) ? hoy.slice(0, 4) : "");
+  if (anio && !nombrados.length) {
+    if (caja) return "El balance en caja lo puedo dar al día de hoy, de un día o de un mes.";
+    let ventas = 0, comision = 0;
+    for (let m = 1; m <= 12; m++) { const r = await d.musicpro(sb, `${anio}-${String(m).padStart(2, "0")}`); ventas += r.ventas_del_mes; if (r.ventas_del_mes || r.no_corresponde) comision += r.comision_a_recibir; }
+    return com ? `Comisión del año ${anio}: ${Q(comision)}\n• Ventas del año: ${Q(ventas)}` : `Ventas del año ${anio}: ${Q(ventas)}`;
+  }
+
+  const mes = mesDe(t, hoy), r = await d.musicpro(sb, mes), partes: string[] = [];
+  if (com) partes.push(`Comisión de ${nombreMes(mes)}: ${Q(r.comision_a_recibir)}\n• Ventas del mes: ${Q(r.ventas_del_mes)}\n• ${r.porcentaje}% = ${Q(r.comision_bruta)}` + (r.no_corresponde ? `\n• No corresponde: − ${Q(r.no_corresponde)}` : ""));
+  if (ven && !com) partes.push(`Ventas de ${nombreMes(mes)}: ${Q(r.ventas_del_mes)}`);
+  if (caja || (!com && !ven)) {
+    const pidioMes = nombrados.length > 0 || /mes (pasado|anterior)/.test(t);
+    const u = pidioMes ? r.dias.filter((x: any) => x.fecha <= hoy).at(-1) : r.ultimo_dia_registrado_balance_actual;
+    partes.push(u ? `Balance en caja de Music Pro${pidioMes ? ` al cierre de ${nombreMes(mes)}` : ""}: ${Q(u.total_en_caja)}\n• Último día registrado: ${fecha(u.fecha)}` + (u.saldo_estado === "falta indicarlo" ? "\n• Ojo: a ese día le falta el saldo inicial." : "") : pidioMes ? `No hay días registrados en ${nombreMes(mes)}.` : "Todavía no hay días registrados en Music Pro.");
+  }
+  return partes.join("\n\n");
+}
+
 export async function responderLocal(pregunta: string, d: Dep): Promise<string> {
   const t = norm(pregunta), { sb, hoy } = d, out: string[] = [];
+  if (/^\W*(por favor |porfa )?(borra|elimina|quita|cambia|modifica|crea|sube|agrega|pon|oculta|activa|habilita|envia|manda)(r|me|le|lo|la)?\b/.test(t)) {
+    const x = DONDE.find(([re]) => re.test(t));
+    return "Solo respondo preguntas: no cambio, borro ni envío nada." + (x ? " Eso se hace en: " + x[1] + "." : /fecha/.test(t) ? " La fecha de una galería se cambia en: Galerías › Entregas." : "");
+  }
+  if (/\bsat\b|declar|impuesto/.test(t)) {
+    const rec = (await filas(sb.from("recordatorios").select("titulo,fecha,dia,activo").eq("activo", true).limit(100))).filter((r) => /\bsat\b|declar|impuesto|libro/.test(norm(r.titulo)));
+    return rec.length ? "Recordatorios del SAT:\n" + rec.map((r) => `• ${r.titulo}` + (r.fecha ? ` (${fecha(r.fecha)})` : r.dia ? ` (día ${r.dia})` : "")).join("\n") : "No tienes recordatorios del SAT guardados, así que no sé la fecha. Puedes agregarlos en Agenda › Recordatorios.";
+  }
   if (/\bdonde\b|\bcomo (hago|creo|subo|agrego|cambio|pongo|borro)\b/.test(t)) {
     const x = DONDE.find(([re]) => re.test(t));
     if (x) return "Eso está en: " + x[1] + ".";
   }
 
   const com = /comision/.test(t), caja = /balance|\bcaja\b|saldo/.test(t), ven = /venta|vendi|vendido/.test(t);
-  if (com || caja || ven || /music ?pro/.test(t)) {
-    const mes = mesDe(t, hoy), r = await d.musicpro(sb, mes), nm = MESES[Number(mes.slice(5)) - 1] + " " + mes.slice(0, 4);
-    const u = r.ultimo_dia_registrado_balance_actual;
-    if (com) out.push(`Comisión de ${nm}: ${Q(r.comision_a_recibir)}\n• Ventas del mes: ${Q(r.ventas_del_mes)}\n• ${r.porcentaje}% = ${Q(r.comision_bruta)}` + (r.no_corresponde ? `\n• No corresponde: − ${Q(r.no_corresponde)}` : ""));
-    if (ven && !com) out.push(`Ventas de ${nm}: ${Q(r.ventas_del_mes)}`);
-    if (caja || (!com && !ven)) out.push(u ? `Balance en caja de Music Pro: ${Q(u.total_en_caja)}\n• Último día registrado: ${fecha(u.fecha)}` + (u.saldo_estado === "falta indicarlo" ? "\n• Ojo: a ese día le falta el saldo inicial." : "") : "Todavía no hay días registrados en Music Pro.");
-  }
+  if (com || caja || ven || /music ?pro/.test(t)) out.push(await dinero(t, d, com, caja, ven));
 
   if (/espacio|almacenamiento|\bgb\b|gigas?\b/.test(t)) {
     const e = await d.espacio();
@@ -69,8 +110,12 @@ export async function responderLocal(pregunta: string, d: Dep): Promise<string> 
     const gal = await filas(sb.from("en_proyectos").select("id,titulo,vence,visible,cuenta_id,config").order("creado", { ascending: false }).limit(200));
     const ctas = await filas(sb.from("en_cuentas").select("user_id,nombre").limit(500));
     const de = (p: any) => norm(`${p.titulo} ${p.config?.titulo ?? ""} ${ctas.find((c) => c.user_id === p.cuenta_id)?.nombre ?? ""}`);
-    let lista = k.length ? gal.filter((p) => k.some((w) => de(p).includes(w))) : [];
-    if (!lista.length && esGal) {
+    /* por nombre: palabras completas, y solo las galerías que más coinciden */
+    const puntos = gal.map((p) => { const palabras = new Set(de(p).split(/[^a-z0-9]+/)); return k.filter((w) => palabras.has(w)).length; });
+    const max = Math.max(0, ...puntos);
+    let lista = max ? gal.filter((_, i) => puntos[i] === max) : [];
+    if (!lista.length && esGal && k.length) out.push(`No encontré una galería con "${k.join(" ")}". Revisa el nombre o pregunta "¿qué galerías vencen pronto?".`);
+    else if (!lista.length && esGal) {
       lista = /vencid|ocult/.test(t) ? gal.filter((p) => !p.visible || (p.vence && p.vence < hoy)) : gal.filter((p) => p.visible && (!p.vence || p.vence >= hoy)).sort((a, b) => String(a.vence ?? "9").localeCompare(String(b.vence ?? "9")));
       if (!lista.length) out.push("No hay galerías en ese estado.");
     }
