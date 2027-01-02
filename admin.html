@@ -727,6 +727,19 @@ summary{transition:color .18s}
 }
 </style>
 <script>if(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode:standalone)").matches))document.documentElement.classList.add("is-app")</script>
+<style>/* Menú desplegable por grupos (solo con la barra lateral abierta en pantalla grande) */
+@media (min-width:901px){
+ .shell:not(.min) .nav h4[role=button]{display:flex;align-items:center;gap:8px;cursor:pointer;margin:4px 0;padding:11px 12px;border-radius:10px}
+ .shell:not(.min) .nav h4[role=button]:hover{background:var(--soft);color:var(--text)}
+ .nav h4 .pn{margin-left:auto;min-width:20px;padding:3px 6px;border-radius:999px;background:var(--borgona);color:#fff;letter-spacing:0;text-align:center}
+ .nav h4 .pn[hidden],.nav h4[aria-expanded=true] .pn{display:none}
+ .nav h4 .fl{margin-left:auto;width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .2s}
+ .nav h4 .pn:not([hidden])+.fl{margin-left:0}
+ .nav h4[aria-expanded=true] .pn+.fl{margin-left:auto}
+ .nav h4[aria-expanded=true] .fl{transform:rotate(45deg)}
+ .shell:not(.min) .nav .tab.plg{display:none}
+}
+</style>
 </head>
 <body>
 <div id="carga" role="status" aria-live="polite" aria-label="Cargando"><div class="zc"><div class="zc-m"><div class="zc-b"></div><div class="zc-f"></div></div><div class="zc-t">Cargando tu espacio</div></div></div>
@@ -6217,6 +6230,39 @@ if(window.ResizeObserver)new ResizeObserver(m).observe(t)})();
       if(n.matches('.kv'))sube(n);n.querySelectorAll('.kv').forEach(sube)
     })})
   }).observe(body,{childList:true,subtree:true});
+})();
+</script>
+<script>/* Menú desplegable: cada grupo se abre con un clic; el de la sección actual se abre solo */
+(function(){
+  var hs=[].slice.call(document.querySelectorAll('.side .nav h4')),K='faro_menu',ab={},antes=null;
+  try{ab=JSON.parse(localStorage.getItem(K))||{}}catch(e){}
+  function tabs(h){var l=[],n=h.nextElementSibling;while(n&&n.tagName!=='H4'){l.push(n);n=n.nextElementSibling}return l}
+  function pintar(){
+    hs.forEach(function(h){
+      var o=!!ab[h.dataset.g],sum=0;
+      tabs(h).forEach(function(t){t.classList.toggle('plg',!o);var b=t.querySelector('.sbadge');if(b&&!b.hidden&&!t.hidden)sum+=parseInt(b.textContent,10)||0});
+      h.setAttribute('aria-expanded',String(o));var p=h.querySelector('.pn');p.hidden=!sum;if(p.textContent!==String(sum))p.textContent=sum;
+    });
+  }
+  function guardar(){try{localStorage.setItem(K,JSON.stringify(ab))}catch(e){}}
+  function actual(){
+    var s=document.querySelector('.side .nav .tab[aria-selected="true"]');
+    if(s&&s!==antes){antes=s;hs.forEach(function(h){if(tabs(h).indexOf(s)>-1)ab[h.dataset.g]=1})}
+    pintar();
+  }
+  hs.forEach(function(h){
+    h.dataset.g=h.textContent.trim();h.setAttribute('role','button');h.tabIndex=0;
+    h.insertAdjacentHTML('beforeend','<span class="pn" hidden></span><span class="fl" aria-hidden="true"></span>');
+    function alternar(){ab[h.dataset.g]=ab[h.dataset.g]?0:1;guardar();pintar()}
+    h.addEventListener('click',alternar);
+    h.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();alternar()}});
+  });
+  var mo=new MutationObserver(actual);
+  document.querySelectorAll('.side .nav .tab').forEach(function(t){
+    mo.observe(t,{attributes:true,attributeFilter:['aria-selected','hidden']});
+    var b=t.querySelector('.sbadge');if(b)mo.observe(b,{attributes:true,childList:true,characterData:true,subtree:true});
+  });
+  actual();
 })();
 </script>
 </body>
